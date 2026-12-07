@@ -50,7 +50,7 @@ export default function SelectAccount() {
       {draft?.attempted && !draft.receiptId ? (
         <>
           <p>처리 중인 송금이 있어요.</p>
-          <Link className="paper-inline-link" to="/account/send">이전 송금 결과 확인</Link>
+          <Link className="paper-small-button" to="/account/send">이전 송금 결과 확인</Link>
         </>
       ) : (
         <form className="paper-transfer-form" onSubmit={next}>

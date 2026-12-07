@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -64,10 +65,10 @@ export default function LoanDetail({ readOnly = false }) {
   const example = request ? repaymentExample(request) : [];
   return (
     <main className="paper-workspace" lang="ko">
-      <Link className="paper-inline-link" to="/loan/main">대출 관리로 돌아가기</Link>
+      <Link className="isol-back-link" to="/loan/main">대출 관리로 돌아가기</Link>
       <header className="paper-header"><h1>대출 신청</h1></header>
       {!valid && <p>대출 신청 번호를 확인해 주세요.</p>}
-      {resource.status === "loading" && !request && <p role="status">대출 신청을 확인 중이에요.</p>}
+      {resource.status === "loading" && !request && <AccountSectionSkeleton label="대출 신청을 확인 중이에요." />}
       {resource.status === "error" && <div className="paper-card paper-inline-state" role="alert">
         <p>대출 신청을 불러오지 못했어요.</p>
         <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>

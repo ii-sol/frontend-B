@@ -82,10 +82,11 @@
 .paper-card h2 + .paper-muted, .paper-card .paper-between + .paper-muted { margin-top: 10px; }
 .paper-muted, .paper-source { color: var(--paper-muted); font-size: 13px; line-height: 1.5; }
 .paper-source { font-size: 12px; margin-top: 7px; }
-.paper-inline-link, .paper-history-links a { color: var(--paper-blue, #1b5fc4); text-underline-offset: 3px; text-decoration: underline; }
+.paper-inline-link { color: var(--paper-blue, #1b5fc4); text-underline-offset: 3px; text-decoration: underline; }
 .paper-rows .paper-inline-link { display: inline-flex; align-items: center; min-height: 44px; }
-.paper-history-links { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; padding: 4px 0; }
-.paper-history-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.paper-history-links { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; padding: 4px 0; }
+.paper-history-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+.paper-header .isol-back-link { margin-bottom: 8px; }
 .paper-child-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .paper-child-picker label { font-weight: 700; }
 .paper-scoped-child { margin-block-end: 12px; }

@@ -5,8 +5,8 @@ function result({ data }) {
   throw new Error(data?.error?.message || "응답을 확인할 수 없습니다.");
 }
 
-async function read(path, params, signal) {
-  return result(await baseInstance.get(path, { params, signal }));
+async function read(path, params, signal, timeout) {
+  return result(await baseInstance.get(path, { params, signal, timeout }));
 }
 
 export async function readSimulationAccount(childId, signal) {
@@ -33,7 +33,7 @@ export async function readInstrument(id, signal) {
 }
 
 export async function readMarketData(id, kind, params, signal) {
-  const data = await read("/v2/market/instruments/" + encodeURIComponent(id) + "/" + kind, params, signal);
+  const data = await read("/v2/market/instruments/" + encodeURIComponent(id) + "/" + kind, params, signal, 10_000);
   if (!data || (data.instrumentId != null && data.instrumentId !== id)) {
     throw new Error("선택한 종목의 시세를 확인할 수 없습니다.");
   }
@@ -58,9 +58,10 @@ export async function readLegacyProposal(proposalId, childId, signal) {
 
 export function simulationError(error, fallback) {
   if (!error?.response) {
-    return error?.code === "ECONNABORTED" || error?.code === "ERR_NETWORK"
-      ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요."
-      : fallback;
+    if (error?.code === "ECONNABORTED" || error?.code === "ETIMEDOUT") {
+      return "응답이 지연되고 있어요. 잠시 뒤 다시 조회해 주세요.";
+    }
+    return error?.code === "ERR_NETWORK" ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요." : fallback;
   }
   const { status, data } = error.response;
   if (status === 401 || status === 403) return "이 정보를 확인할 권한이 없습니다.";

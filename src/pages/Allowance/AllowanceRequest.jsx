@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -109,13 +110,13 @@ export default function AllowanceRequest() {
     <main className="paper-workspace" lang="ko">
       <header className="paper-header"><h1>용돈 요청</h1></header>
       {!key && <p>용돈 요청 번호를 확인해 주세요.</p>}
-      {resource.status === "loading" && !resource.data && <p role="status">용돈 요청을 확인 중이에요.</p>}
+      {resource.status === "loading" && !resource.data && <AccountSectionSkeleton label="용돈 요청을 확인 중이에요." />}
       {resource.status === "error" && <div className="paper-card paper-inline-state" role="alert">
         <p>용돈 요청을 불러오지 못했어요.</p>
         <button type="button" className="paper-small-button" onClick={resource.refresh}>다시 시도</button>
       </div>}
       {resource.data && <AllowanceRequestRow request={resource.data} child={child} refresh={resource.refresh} />}
-      <Link className="paper-inline-link" to="/allowance">용돈 관리로 돌아가기</Link>
+      <Link className="isol-back-link" to="/allowance">용돈 관리로 돌아가기</Link>
     </main>
   );
 }

@@ -7,7 +7,7 @@ export const getNotificationDetails = (functionCode) => {
   switch (functionCode) {
     case 1:
       return {
-        to: null,
+        to: "/mypage",
         type: etc,
         functionText: "회원",
         boxShadowColor: "rgba(123, 123, 123, 0.8)",

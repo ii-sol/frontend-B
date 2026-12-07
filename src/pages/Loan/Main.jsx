@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -68,7 +69,7 @@ export default function Main() {
           <h2 id="loan-conditions">대출 조건</h2>
           <Link className="parent-feature-row-link" to="/loan/credit">신뢰도 안내 <LuChevronRight aria-hidden="true" /></Link>
         </div>
-        {credit.status === "loading" && !credit.data && <p className="paper-muted" role="status">대출 조건을 확인 중이에요.</p>}
+        {credit.status === "loading" && !credit.data && <AccountSectionSkeleton label="대출 조건을 확인 중이에요." />}
         {credit.status === "error" && <div className="paper-inline-state" role="alert">
           <p>대출 조건을 불러오지 못했어요.</p>
           <button className="paper-small-button" type="button" onClick={credit.refresh}>다시 시도</button>
@@ -78,7 +79,7 @@ export default function Main() {
           <div><dt>기준 금리</dt><dd>{policy?.baseRate == null ? "—" : won.format(policy.baseRate) + "%"}</dd></div>
         </dl>}
       </section>
-      {loans.status === "loading" && !loans.data && <p className="paper-card paper-muted" role="status">대출 신청을 확인 중이에요.</p>}
+      {loans.status === "loading" && !loans.data && <AccountSectionSkeleton label="대출 신청을 확인 중이에요." />}
       {loans.status === "error" && <div className="paper-card paper-inline-state" role="alert">
         <p>대출 신청을 불러오지 못했어요.</p>
         <button className="paper-small-button" type="button" onClick={loans.refresh}>다시 시도</button>

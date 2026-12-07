@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useState } from "react";
 import { Link, useLocation, useOutletContext } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -41,7 +42,7 @@ export default function Management() {
       <div className="parent-feature-boards">
         <section className="paper-card" aria-labelledby="allowance-requests-heading">
           <h2 id="allowance-requests-heading">용돈 요청</h2>
-          {requests.status === "loading" && !requests.data && <p role="status">용돈 요청을 확인 중이에요.</p>}
+          {requests.status === "loading" && !requests.data && <AccountSectionSkeleton label="용돈 요청을 확인 중이에요." />}
           {requests.status === "error" && <div className="paper-inline-state" role="alert">
             <p>용돈 요청을 불러오지 못했어요.</p>
             <button className="paper-small-button" type="button" onClick={requests.refresh}>다시 시도</button>
@@ -63,7 +64,7 @@ export default function Management() {
         <div className="parent-feature-stack">
           <section className="paper-card" aria-labelledby="regular-allowance-heading">
             <h2 id="regular-allowance-heading">정기 용돈 설정</h2>
-            {regular.status === "loading" && !regular.data && <p role="status">정기 용돈을 확인 중이에요.</p>}
+            {regular.status === "loading" && !regular.data && <AccountSectionSkeleton label="정기 용돈을 확인 중이에요." />}
             {regular.status === "error" && <div className="paper-inline-state" role="alert">
               <p>정기 용돈을 불러오지 못했어요.</p>
               <button className="paper-small-button" type="button" onClick={regular.refresh}>다시 시도</button>

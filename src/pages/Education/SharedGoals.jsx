@@ -1,6 +1,7 @@
 import { useCallback } from "react";
-import { Link, useOutletContext } from "react-router-dom";
+import { useOutletContext } from "react-router-dom";
 import { useSelector } from "react-redux";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
 import { readSharedGoals } from "../../services/education";
 import { useResource } from "../../utils/useResource";
 import { fullDateLabel, isCalendarDate } from "../Activity/calendarDate";
@@ -43,8 +44,7 @@ export default function SharedGoals() {
 
   return (
     <main className="paper-workspace" lang="ko">
-      <Link className="paper-inline-link shared-goal-back" to="/">홈으로 돌아가기</Link>
-      <header className="paper-header"><h1>{child.name}의 공유 저축 목표</h1></header>
+      <ParentFeatureHeader title={`${child.name}의 공유 저축 목표`} />
       <p className="paper-muted">자녀가 공유 중인 목표만 표시돼요. 모은 금액은 목표에 기록한 금액이에요.</p>
       {resource.status === "loading" && !resource.data && <p className="paper-card paper-muted" role="status">저축 목표를 확인 중이에요.</p>}
       {resource.status === "error" && <div className="paper-card paper-inline-state" role="alert">

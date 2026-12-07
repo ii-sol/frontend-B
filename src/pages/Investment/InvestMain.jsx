@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { LuArrowLeft } from "react-icons/lu";
 import { Link, useSearchParams } from "react-router-dom";
 import { simulationError } from "../../services/simulation";
 import { setActiveChild } from "../../store/reducers/Auth/user";
@@ -33,7 +34,7 @@ function InvestWorkspace({ viewerId }) {
   return (
     <main className="paper-workspace" lang="ko">
       <header className="paper-header">
-        <div><Link to="/" className="paper-brand">iSOL</Link><h1>모의투자 관리</h1></div>
+        <div><Link to="/" className="isol-back-link"><LuArrowLeft aria-hidden="true" />홈으로</Link><h1>모의투자 관리</h1></div>
         <span className="paper-mode">보호자 · 모의투자</span>
       </header>
       <nav className="paper-nav" aria-label="모의투자 메뉴">
@@ -62,7 +63,7 @@ function InvestWorkspace({ viewerId }) {
               {children.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
             {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인하는 중…</p>}
-            {family.status === "ready" && !children.length && <p className="paper-muted">연결된 자녀가 없습니다. <Link className="paper-inline-link" to="/mypage">가족 연결 확인</Link></p>}
+            {family.status === "ready" && !children.length && <p className="paper-muted">연결된 자녀가 없습니다. <Link className="paper-small-button" to="/mypage">가족 연결 확인</Link></p>}
             {family.status === "ready" && children.length > 0 && !child && <p className="paper-muted">모의 계좌를 확인할 자녀를 선택해 주세요.</p>}
             {family.status === "error" && <div className="paper-inline-state" role="alert">
               <p>{simulationError(family.error, "연결된 자녀를 확인하지 못했습니다.")}</p>

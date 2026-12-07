@@ -51,6 +51,8 @@ dist
 # Gatsby files
 .cache/
 /public/*
+!/public/isol-icon.svg
+!/public/isol-icon.png
 !/public/stock-logos/
 /public/stock-logos/*
 !/public/stock-logos/*.png

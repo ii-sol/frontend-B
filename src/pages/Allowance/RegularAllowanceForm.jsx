@@ -1,3 +1,4 @@
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { createRegularAllowance, updateRegularAllowance } from "../../services/allowance";
@@ -52,7 +53,7 @@ export default function RegularAllowanceForm({ child, existing }) {
 
   return (
     <main className="paper-workspace" lang="ko">
-      <Link className="paper-inline-link" to="/allowance">용돈 관리로 돌아가기</Link>
+      <Link className="isol-back-link" to="/allowance">용돈 관리로 돌아가기</Link>
       <header className="paper-header"><h1>{title}</h1></header>
       <section className="paper-card paper-transfer-card">
         {review ? (
@@ -74,8 +75,8 @@ export default function RegularAllowanceForm({ child, existing }) {
         ) : (
           <form className="paper-transfer-form" onSubmit={next}>
             <label htmlFor="regular-amount">매달 보낼 금액 (원)</label>
-            <input id="regular-amount" value={amount ? won.format(Number(amount)) : ""} onChange={(event) => {
-              setAmount(event.target.value.replace(/\D/g, "").slice(0, 10));
+            <input id="regular-amount" value={formatMoneyInput(amount)} onChange={(event) => {
+              setAmount(readMoneyInput(event.currentTarget, 10));
               setError("");
             }} type="text" inputMode="numeric" required />
             <label htmlFor="regular-period">지급 기간 (개월)</label>

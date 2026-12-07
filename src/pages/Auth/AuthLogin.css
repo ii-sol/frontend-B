@@ -9,8 +9,10 @@
   min-height: 44px;
   gap: 6px;
   margin-bottom: 12px;
-  padding-inline: 8px;
-  border-radius: 8px;
+  padding-inline: 13px;
+  border-radius: 10px;
+  border: 1px solid #cddcf0;
+  background: #fff;
   color: #1b519c;
   font-weight: 650;
   text-decoration: none;
@@ -23,13 +25,24 @@
   box-shadow: 0 14px 45px -32px #12386f80;
 }
 .isol-auth-heading {
+  position: relative;
   padding: 24px clamp(18px, 5vw, 30px);
-  background: #153c76;
-  color: #fff;
+  padding-inline-end: clamp(78px, 19vw, 112px);
+  background: #e6f3ff;
+  color: #17345d;
 }
+.isol-auth-character {
+  position: absolute;
+  inset-inline-end: clamp(10px, 5vw, 22px);
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  width: clamp(54px, 15vw, 70px);
+  height: auto;
+}
+.isol-auth-home:hover { background: #edf5ff; }
 .isol-auth-brand {
   margin-bottom: 5px;
-  color: #bdd8ff;
+  color: #3466a3;
   font-size: 15px;
   font-weight: 800;
 }
@@ -87,11 +100,14 @@
   display: inline-flex;
   min-height: 44px;
   align-items: center;
-  padding-inline: 8px;
-  border-radius: 8px;
+  margin: 0 2px;
+  padding-inline: 12px;
+  border: 1px solid #d9e6f8;
+  border-radius: 9px;
+  background: #f4f9ff;
   color: #1b519c;
   font-weight: 650;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 
 .isol-signup-step {

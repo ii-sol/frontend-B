@@ -11,7 +11,7 @@ import { BottomSheet } from "react-spring-bottom-sheet";
 import Header from "~/components/common/Header";
 import MissionDeadline from "../../components/Mission/MissionDeadline.jsx";
 import { missionDeadlineTimestamp } from "../../components/Mission/missionDeadlineUtils.js";
-import { normalizeNumber } from "../../utils/normalizeNumber";
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 
 import missionOptions from "~/assets/data/missionOptions.json";
 import { missionList } from "~/assets/data/missionList.jsx";
@@ -66,8 +66,7 @@ const CreateMission = () => {
   };
 
   const handlePriceChange = (e) => {
-    const value = e.target.value.replace(/[^0-9]/g, "");
-    dispatch(setPrice(value));
+    dispatch(setPrice(readMoneyInput(e.currentTarget, 7)));
   };
 
   const handleSubmit = async () => {
@@ -106,7 +105,7 @@ const CreateMission = () => {
         <div>
           <FieldLabel htmlFor="mission-price">금액</FieldLabel>
           <StyledInputWrapper>
-            <StyledInput id="mission-price" type="text" inputMode="numeric" disabled={submitting} placeholder="미션 후 얼마를 줄까요?" value={normalizeNumber(requestData.price) || ""} onChange={handlePriceChange} />
+            <StyledInput id="mission-price" type="text" inputMode="numeric" disabled={submitting} placeholder="예: 20,000" value={requestData.price ? formatMoneyInput(requestData.price) : ""} onChange={handlePriceChange} />
             <StyledUnit>원</StyledUnit>
           </StyledInputWrapper>
         </div>

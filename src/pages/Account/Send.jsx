@@ -58,7 +58,7 @@ export default function Send() {
           </button>
         </>
       ) : (
-        <><p>송금할 계좌와 금액을 먼저 입력해 주세요.</p><Link className="paper-inline-link" to="/account/select">송금 시작</Link></>
+        <><p>송금할 계좌와 금액을 먼저 입력해 주세요.</p><Link className="paper-small-button" to="/account/select">송금 시작</Link></>
       )}
     </TransferPage>
   );

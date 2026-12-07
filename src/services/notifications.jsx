@@ -1,32 +1,18 @@
 import { baseInstance } from "./api";
 
-export const fetchNoti = async () => {
-  const baseUrl = `/notifications`;
-  try {
-    const response = await baseInstance.get(baseUrl);
-    const data = response.data;
-    return data;
-  } catch (err) {
-    console.error(err);
+export async function fetchNoti(signal) {
+  const { data } = await baseInstance.get("/notifications", { signal });
+  if (data?.success !== true || !Array.isArray(data.response)
+      || data.response.some((notice) => typeof notice?.notificationSerialNumber !== "string"
+        || !notice.notificationSerialNumber || typeof notice.messageCode !== "string")) {
+    throw new Error("Invalid notification list");
   }
-};
+  return data.response;
+}
 
-export const deleteAllNoti = async () => {
-  const baseUrl = `/notifications`;
-  try {
-    const response = await baseInstance.delete(baseUrl);
-    return response;
-  } catch (err) {
-    console.error(err);
-  }
-};
-
-export const deleteNoti = async (nsn) => {
-  const baseUrl = `/notifications/${nsn}`;
-  try {
-    const response = await baseInstance.delete(baseUrl);
-    return response;
-  } catch (err) {
-    console.error(err);
-  }
-};
+export async function deleteNoti(id) {
+  if (id !== null && (typeof id !== "string" || !id)) throw new Error("Invalid notification ID");
+  const path = id === null ? "/notifications" : "/notifications/" + encodeURIComponent(id);
+  const { data } = await baseInstance.delete(path);
+  if (data?.success !== true) throw new Error("Notification deletion was not confirmed");
+}

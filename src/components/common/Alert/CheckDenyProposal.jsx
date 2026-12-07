@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import * as S from "../../../styles/GlobalStyles";
 import { styled } from "styled-components";
-import { deleteAllNoti } from "../../../store/reducers/Noti/notification";
 import { useDispatch, useSelector } from "react-redux";
 import Message from "../Message";
 import {

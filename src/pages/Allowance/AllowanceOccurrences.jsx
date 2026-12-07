@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -56,11 +57,11 @@ export default function AllowanceOccurrences() {
   const resource = useResource(valid ? [parentId, child.id, planId].join(":") : null, load);
   return (
     <main className="paper-workspace" lang="ko">
-      <Link className="paper-inline-link" to="/allowance">용돈 관리로 돌아가기</Link>
+      <Link className="isol-back-link" to="/allowance">용돈 관리로 돌아가기</Link>
       <header className="paper-header"><h1>{child.name}의 정기 용돈 지급 회차</h1></header>
       <section className="paper-card">
         {!valid && <p>약정 번호를 확인해 주세요.</p>}
-        {resource.status === "loading" && !resource.data && <p className="paper-muted" role="status">지급 회차를 확인 중이에요.</p>}
+        {resource.status === "loading" && !resource.data && <AccountSectionSkeleton label="지급 회차를 확인 중이에요." />}
         {resource.status === "error" && <div className="paper-inline-state" role="alert">
           <p>지급 회차를 불러오지 못했어요.</p>
           <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { styled } from "styled-components";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { BottomSheet } from "react-spring-bottom-sheet";
 import "react-spring-bottom-sheet/dist/style.css";
 
@@ -52,10 +53,10 @@ const DateHeader = () => {
 
   return (
     <Container>
-      <MonthAction type="button" aria-label="이전 달" onClick={onDecreaseMonth}>{"<"}</MonthAction>
+      <MonthAction type="button" aria-label="이전 달" onClick={onDecreaseMonth}><LuChevronLeft aria-hidden="true" /></MonthAction>
       <MonthAction type="button" aria-label={`${title} 조회 월 선택`} aria-haspopup="dialog" aria-expanded={openFilter} onClick={handleOpenFilter}>{title}</MonthAction>
       <MonthAction type="button" aria-label="다음 달" onClick={onIncreaseMonth} disabled={isNextButtonDisabled()}>
-        {">"}
+        <LuChevronRight aria-hidden="true" />
       </MonthAction>
       <BottomSheet open={openFilter} onDismiss={handleDismiss}>
         <FilterOptions onClose={handleDismiss} />
@@ -86,6 +87,8 @@ const MonthAction = styled.button`
   min-height: 44px;
   border-radius: 9px;
   padding: 0 6px;
+  color: #214e8a;
+  font-weight: 680;
 
   &:hover:not(:disabled) { background: #deebff; }
   &:disabled { opacity: .55; }

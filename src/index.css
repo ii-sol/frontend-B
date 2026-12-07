@@ -116,7 +116,7 @@ section {
   display: block;
 }
 body {
-  background: #f2f6fc;
+  background: radial-gradient(ellipse at 20% 0%, #e9f6ff 0%, transparent 45rem), #f6f9ff;
   color: #142946;
   accent-color: #2459ad;
 }
@@ -152,6 +152,7 @@ button {
 
 /* Shared browser and keyboard behavior across both role apps. */
 .isol-route-frame {
+  box-sizing: border-box;
   --isol-shell-padding: clamp(14px, 4vw, 30px);
   width: min(100%, 1220px);
   min-height: 100dvh;
@@ -173,7 +174,8 @@ button {
   color: white;
   font-weight: 700;
 }
-.isol-skip-link:focus {
+.isol-skip-link:not(:focus-visible) { clip-path: inset(50%); }
+.isol-skip-link:focus-visible {
   transform: none;
 }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
@@ -229,3 +231,37 @@ button:disabled {
 }
 .isol-back-link:hover { border-color: #a6c3ea; background: #edf5ff; }
 .isol-back-link svg { flex: none; width: 17px; height: 17px; }
+
+/* Loading placeholders reserve space for the content they replace. */
+.isol-skeleton {
+  --isol-placeholder: #e4effb;
+  --isol-placeholder-light: #f5faff;
+}
+.isol-skeleton-line {
+  display: block;
+  width: var(--isol-line-width, 100%);
+  height: var(--isol-line-height, 15px);
+  border-radius: 8px;
+  background: linear-gradient(100deg, var(--isol-placeholder) 30%, var(--isol-placeholder-light) 49%, var(--isol-placeholder) 67%);
+  background-size: 230% 100%;
+  animation: isol-loading 1.6s ease-in-out infinite;
+}
+.isol-route-skeleton { display: grid; gap: 16px; max-width: 850px; margin: 18px auto; }
+.isol-route-skeleton-card {
+  display: grid;
+  gap: 17px;
+  min-height: 165px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: clamp(14px, 4vw, 24px);
+  border: 1px solid #dcebf8;
+  border-radius: 24px;
+  background: #fdfdff;
+}
+.isol-route-skeleton-content { display: grid; gap: 14px; }
+.isol-route-skeleton-card img { width: clamp(54px, 18vw, 104px); height: auto; }
+.isol-error-card img { display: block; width: 64px; height: auto; margin: 0 0 12px; }
+@keyframes isol-loading { from { background-position: 90% 0; } to { background-position: -140% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .isol-skeleton-line { animation: none; background: var(--isol-placeholder); }
+}

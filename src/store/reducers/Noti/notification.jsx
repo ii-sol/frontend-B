@@ -1,74 +1,64 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import {
-  fetchNoti as reqFetchNoti,
-  deleteNoti as reqDeleteNoti,
-  deleteAllNoti as reqDeleteAllNoti,
-} from "../../../services/notifications";
-
-const initialState = {
-  functionCode: 0,
-  noti: [],
-  loading: true,
-};
+import { fetchNoti as requestList, deleteNoti as requestDeletion } from "../../../services/notifications";
 
 export const fetchNoti = createAsyncThunk(
   "notification/fetchNoti",
-  async (usn, thunkAPI) => {
-    const response = await reqFetchNoti(usn);
-    console.log("response", response);
-    return response;
-  }
-);
-
-export const deleteAllNoti = createAsyncThunk(
-  "notification/deleteAllNoti",
-  async (rsn, thunkAPI) => {
-    const response = await reqDeleteAllNoti(rsn);
-    console.log("response", response);
-    return response;
-  }
+  (_, { signal }) => requestList(signal),
 );
 
 export const deleteNoti = createAsyncThunk(
   "notification/deleteNoti",
-  async (nsn, thunkAPI) => {
-    const response = await reqDeleteNoti(nsn);
-    console.log("response", response);
-    return response;
-  }
+  (id) => requestDeletion(id),
+  { condition: (_, { getState }) => !getState().noti.deleting },
 );
+
+const initialState = {
+  functionCode: 0,
+  noti: [],
+  status: "loading",
+  deleting: false,
+  deletionFailed: false,
+};
 
 const notiSlice = createSlice({
   name: "notification",
-  initialState: initialState,
+  initialState,
   reducers: {
-    setFunctionCode(state, action) {
-      state.functionCode = action.payload;
-    },
+    resetNotifications() { return initialState; },
+    setFunctionCode(state, action) { state.functionCode = action.payload; },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchNoti.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
+        state.status = "loading";
+      })
       .addCase(fetchNoti.fulfilled, (state, action) => {
-        state.loading = false;
-        state.noti = action.payload.response;
+        if (state.requestId !== action.meta.requestId) return;
+        state.status = "ready";
+        state.noti = action.payload;
       })
-      .addCase(fetchNoti.pending, (state) => {
-        state.loading = true;
+      .addCase(fetchNoti.rejected, (state, action) => {
+        if (state.requestId === action.meta.requestId) state.status = "error";
       })
-      .addCase(fetchNoti.rejected, (state) => {
-        state.loading = true;
-      })
-      .addCase(deleteAllNoti.fulfilled, (state, action) => {
-        state.noti = [];
+      .addCase(deleteNoti.pending, (state, action) => {
+        state.deletionId = action.meta.requestId;
+        state.deleting = true;
+        state.deletionFailed = false;
       })
       .addCase(deleteNoti.fulfilled, (state, action) => {
-        state.noti = state.noti.filter(
-          (noti) => noti.notificationSerialNumber !== action.meta.arg
-        );
+        if (state.deletionId !== action.meta.requestId) return;
+        state.deleting = false;
+        state.noti = action.meta.arg == null ? []
+          : state.noti.filter((item) => item.notificationSerialNumber !== action.meta.arg);
+      })
+      .addCase(deleteNoti.rejected, (state, action) => {
+        if (state.deletionId !== action.meta.requestId) return;
+        state.deleting = false;
+        state.deletionFailed = true;
       });
   },
 });
 
-export const { setFunctionCode } = notiSlice.actions;
-
+export const { resetNotifications, setFunctionCode } = notiSlice.actions;
 export default notiSlice.reducer;

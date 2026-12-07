@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { LuArrowLeft } from "react-icons/lu";
+import authCharacter from "~/assets/img/common/character/character_moli.svg";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { login } from "../../services/user";
@@ -57,10 +59,11 @@ export default function Login() {
 
   return (
     <main className="isol-auth">
-      <Link className="isol-auth-home" to="/"><span aria-hidden="true">‹</span> 홈으로</Link>
+      <Link className="isol-auth-home" to="/"><LuArrowLeft size={17} aria-hidden="true" /> 홈으로</Link>
       <section className="isol-auth-card" aria-labelledby="isol-login-title">
         <header className="isol-auth-heading">
           <p className="isol-auth-brand">iSOL</p>
+          <img className="isol-auth-character" src={authCharacter} alt="" width="70" height="70" />
           <h1 id="isol-login-title">보호자 로그인</h1>
         </header>
         <form className="isol-auth-form" onSubmit={submit} aria-busy={pending}>

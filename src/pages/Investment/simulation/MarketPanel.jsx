@@ -4,6 +4,7 @@ import { formatPrice, formatTime, sourceLabel } from "./investment-model";
 import FinancialChart from "./FinancialChart";
 import { useResource } from "../../../utils/useResource";
 import StockMark from "./StockMark";
+import MarketLoading from "./MarketLoading";
 
 const pageSize = 24;
 
@@ -17,7 +18,7 @@ function Choices({ label, values, value, onChange }) {
   );
 }
 
-function MarketResult({ resource, label, children }) {
+function MarketResult({ resource, label, children, loadingVariant }) {
   if (resource.status === "error") {
     return (
       <div className="paper-inline-state" role="status">
@@ -26,7 +27,10 @@ function MarketResult({ resource, label, children }) {
       </div>
     );
   }
-  if (resource.data === null) return <p className="paper-muted" role="status">{label} 불러오는 중…</p>;
+  if (resource.data === null) {
+    if (loadingVariant) return <MarketLoading label={label + " 불러오는 중…"} variant={loadingVariant} />;
+    return <p className="paper-muted" role="status">{label} 불러오는 중…</p>;
+  }
   return children(resource.data);
 }
 
@@ -87,7 +91,7 @@ function MarketDetail({ instrument, section }) {
         </div>
         <button className="paper-small-button" type="button" onClick={refresh}>시세 새로고침</button>
       </div>
-      <MarketResult resource={quote} label="현재가를">
+      <MarketResult resource={quote} label="현재가를" loadingVariant="quote">
         {(item) => (
           <div className="paper-quote">
             <strong>{formatPrice(item.price, currency)}</strong>
@@ -102,7 +106,7 @@ function MarketDetail({ instrument, section }) {
             <Choices label="봉 간격" values={[["1d", "일봉"], ["1m", "1분봉"]]} value={interval} onChange={setInterval} />
             <span className="paper-muted">{market === "US" ? "뉴욕 현지 시간" : "한국 시간"}</span>
           </div>
-          <MarketResult resource={candles} label="차트를">
+          <MarketResult resource={candles} label="차트를" loadingVariant="chart">
             {(item) => (
               <>
                 <FinancialChart key={id + ":" + interval} instrument={instrument} interval={interval} candles={item.items || []} />
@@ -137,6 +141,8 @@ export default function MarketPanel({ instrumentId, onSelect }) {
     [query, market, assetType, page],
   );
   const list = useResource(JSON.stringify([query, market, assetType, page]), search);
+  const visible = (list.data || []).slice(0, pageSize);
+  const ranked = visible.some((instrument) => /^[1-9]\d*$/.test(instrument.marketCapKrw ?? ""));
   const found = (list.data || []).find(({ id }) => id === instrumentId)
     || (retainedInstrument?.id === instrumentId ? retainedInstrument : null);
   const findInstrument = useCallback((signal) => readInstrument(instrumentId, signal), [instrumentId]);
@@ -154,7 +160,10 @@ export default function MarketPanel({ instrumentId, onSelect }) {
   return (
     <div className="paper-market">
       <section className="paper-card paper-market-list" aria-labelledby="paper-market-title">
-        <h2 id="paper-market-title">종목 찾기</h2>
+        <div className="paper-between">
+          <h2 id="paper-market-title">종목 찾기</h2>
+          {list.data && <span className="paper-muted">이 페이지 {visible.length.toLocaleString("ko-KR")}종목</span>}
+        </div>
         <form className="paper-search" onSubmit={(event) => {
           event.preventDefault();
           setQuery(input.trim());
@@ -171,7 +180,8 @@ export default function MarketPanel({ instrumentId, onSelect }) {
           setAssetType(value);
           setPage(0);
         }} />
-        <MarketResult resource={list} label="종목을">
+        {ranked && <p className="paper-muted">{query ? "일치 종목 우선 · 시가총액순" : "시가총액순"}</p>}
+        <MarketResult resource={list} label="종목을" loadingVariant="list">
           {(items) => items.length ? (
             <ul className="paper-stock-list">
               {items.slice(0, pageSize).map((item) => (

@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { fetchRegularAllowance } from "../../services/allowance";
@@ -17,7 +18,7 @@ export default function Update() {
     <main className="paper-workspace" lang="ko">
       <header className="paper-header"><h1>정기 용돈 변경</h1></header>
       <section className="paper-card">
-        {resource.status === "loading" && <p role="status">정기 용돈을 확인 중이에요.</p>}
+        {resource.status === "loading" && <AccountSectionSkeleton label="정기 용돈을 확인 중이에요." />}
         {resource.status === "error" && <div className="paper-inline-state" role="alert">
           <p>정기 용돈을 불러오지 못했어요.</p>
           <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>
@@ -25,7 +26,7 @@ export default function Update() {
         {plan?.paymentsEnabled === false && <p>지급이 중지된 약정이에요. 용돈 관리에서 해지할 수 있어요.</p>}
         {!plan && (resource.status === "ready" || !key) && <p>변경할 정기 용돈을 먼저 선택해 주세요.</p>}
       </section>
-      <Link className="paper-inline-link" to="/allowance">용돈 관리로 돌아가기</Link>
+      <Link className="isol-back-link" to="/allowance">용돈 관리로 돌아가기</Link>
     </main>
   );
 }

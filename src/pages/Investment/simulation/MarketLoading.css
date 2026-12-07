@@ -1,0 +1,27 @@
+.paper-market-loading-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.paper-market-loading-list { display: grid; }
+.paper-market-loading-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--paper-line, #dce6f3);
+}
+.paper-market-loading-row:last-child { border-bottom: 0; }
+.paper-market-loading-icon { display: block; width: 32px; height: 32px; border-radius: 9px; }
+.paper-market-loading-copy { display: grid; gap: 6px; padding-block: 4px; }
+.paper-market-loading-copy > :first-child { width: min(100%, 16ch); height: 13px; }
+.paper-market-loading-copy > :last-child { width: min(75%, 10ch); height: 9px; }
+.paper-market-loading-chart { display: grid; gap: 12px; padding: 5px 0; }
+.paper-market-loading-surface { display: block; min-height: clamp(210px, 28vw, 318px); border-radius: 10px; }
+.paper-market-loading-quote { min-height: 56px; }
+.paper-market-loading-quote .paper-market-loading-copy > :first-child { width: 11ch; height: 23px; }

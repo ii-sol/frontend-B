@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fundLoan, readLoanSettlement } from "../../services/loans";
@@ -138,7 +139,7 @@ export default function LoanSettlement({ loanId, viewer, child, assigned, approv
       {error && <p className="paper-error">{error}</p>}
     </section>;
   }
-  if (!settlement) return <p className="paper-muted" role="status">지급·상환 현황을 확인 중이에요.</p>;
+  if (!settlement) return <AccountSectionSkeleton label="지급·상환 현황을 확인 중이에요." />;
 
   return (
     <>
@@ -177,7 +178,7 @@ export default function LoanSettlement({ loanId, viewer, child, assigned, approv
           )}
           {error && <p className="paper-error" role="alert">{error}</p>}
           {hasLedger && <div className="paper-between">
-            <Link className="paper-inline-link" to={calendarPath(fundedAt ? seoulCalendarDate(new Date(settlement.fundedAt)) : null)}>돈 캘린더에서 확인</Link>
+            <Link className="paper-small-button" to={calendarPath(fundedAt ? seoulCalendarDate(new Date(settlement.fundedAt)) : null)}>돈 캘린더에서 확인</Link>
             <button className="paper-small-button" type="button" disabled={resource.status !== "ready"} onClick={resource.refresh}>새로고침</button>
           </div>}
         </section>

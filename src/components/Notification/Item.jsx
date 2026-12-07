@@ -1,132 +1,27 @@
-import React, { useRef, useState } from "react";
-import { FaRegTrashAlt } from "react-icons/fa";
-import { styled } from "styled-components";
-import { onTouchStart, onTouchEnd } from "../../utils/touchDeleteHandler.jsx";
+import { LuChevronRight, LuTrash2 } from "react-icons/lu";
 import { useDispatch } from "react-redux";
-import { deleteNoti } from "../../store/reducers/Noti/notification.jsx";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { deleteNoti } from "../../store/reducers/Noti/notification";
 import { getNotificationDetails } from "../../utils/getNotificationDetails.jsx";
 
-const Item = ({ data }) => {
-  const navigate = useNavigate();
+export default function Item({ notice, deleting, time }) {
   const dispatch = useDispatch();
-  const ref = useRef();
-  const [startX, setStartX] = useState(0);
-
-  const { to, type, functionText, boxShadowColor } = getNotificationDetails(
-    data.functionCode
-  );
-
-  const onDelete = (nsn) => {
-    if (ref.current) {
-      ref.current.style.transform = "translateX(0px)";
-      ref.current.style.transition = "none";
-    }
-
-    dispatch(deleteNoti(nsn)).then(() => {
-      if (ref.current) {
-        setTimeout(() => {
-          ref.current.style.transition = "transform 1000ms";
-        }, 0);
-      }
-    });
-  };
-
-  const hour = String(data.createDate[3]).padStart(2, "0");
-  const minute = String(data.createDate[4]).padStart(2, "0");
+  const { to, type, functionText } = getNotificationDetails(Number(notice.functionCode));
+  const content = <>
+    <img src={type} width="32" height="32" alt="" />
+    <span className="notification-content">
+      <span><strong>{functionText}</strong>{time && <span className="notification-time">{time}</span>}</span>
+      <span>{notice.messageCode}</span>
+    </span>
+  </>;
 
   return (
-    <RowDivs>
-      <DeleteDiv onClick={() => onDelete(data.notificationSerialNumber)}>
-        <FaRegTrashAlt size="30" />
-      </DeleteDiv>
-      <Container
-        ref={ref}
-        onTouchStart={(e) => onTouchStart(e, ref, setStartX)}
-        onTouchEnd={() => onTouchEnd(ref)}
-        $boxShadowColor={boxShadowColor}
-        onClick={() => navigate(to)}
-      >
-        <ImgWrapper>
-          <Img src={type} alt="function icon" />
-        </ImgWrapper>
-        <ColumnDiv>
-          <RowDiv>
-            <Div>{functionText}</Div>
-            <Div>
-              {hour}:{minute}
-            </Div>
-          </RowDiv>
-          <Content>{data.messageCode}</Content>
-        </ColumnDiv>
-      </Container>
-    </RowDivs>
+    <li className="notification-item">
+      {to ? <Link className="notification-entry" to={to}>{content}<LuChevronRight aria-hidden="true" /></Link>
+        : <div className="notification-entry">{content}</div>}
+      <button className="notification-control notification-delete" type="button"
+        aria-label={notice.messageCode + " 알림 삭제"} disabled={deleting}
+        onClick={() => dispatch(deleteNoti(notice.notificationSerialNumber))}><LuTrash2 size={18} aria-hidden="true" /></button>
+    </li>
   );
-};
-
-export default Item;
-
-const RowDivs = styled.div`
-  position: relative;
-  display: flex;
-`;
-
-const Container = styled.div`
-  display: flex;
-  width: 100%;
-  box-sizing: border-box;
-  background-color: #fcfdff;
-  padding: 20px;
-  box-shadow: 0px 0px 6px 0px ${(props) => props.$boxShadowColor};
-  border-radius: 20px;
-  height: 110px;
-  margin: 10px 5px;
-  transition: transform 800ms;
-  transform: translateX(0px);
-`;
-
-const ImgWrapper = styled.div`
-  width: 25%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-`;
-
-const Img = styled.img`
-  max-width: 100%;
-`;
-
-const ColumnDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  width: 70%;
-  margin-left: 15px;
-  gap: 5px;
-`;
-
-const RowDiv = styled.div`
-  display: flex;
-  justify-content: space-between;
-`;
-
-const Div = styled.div`
-  color: #154b9b;
-  font-weight: 700;
-`;
-
-const Content = styled.div`
-  font-weight: 500;
-`;
-
-const DeleteDiv = styled.div`
-  position: absolute;
-  right: 0px;
-  top: 50%;
-  transform: translateY(-50%);
-  text-align: center;
-  min-width: 55px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-`;
+}

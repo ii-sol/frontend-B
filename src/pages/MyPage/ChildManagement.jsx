@@ -26,17 +26,23 @@ export default function ChildManagement() {
   const child = family.data?.find((member) => member.id === id);
 
   return (
-    <S.Container>
+    <Page>
       <Header onLeftClick={() => navigate("/mypage")} title="아이 관리" right="" />
-      {family.status === "loading" && <p role="status">연결된 자녀를 확인 중이에요.</p>}
-      {family.status === "error" && <div role="alert">
+      {family.status === "loading" && <Waiting label="연결된 자녀를 확인 중이에요" />}
+      {family.status === "error" && <Feedback role="alert">
         <p>연결된 자녀를 불러오지 못했어요.</p>
         <button type="button" onClick={family.refresh}>다시 시도</button>
-      </div>}
+      </Feedback>}
       {family.status === "ready" && !child && <p>관리할 수 있는 자녀를 찾지 못했어요.</p>}
       {child && <ChildSettings key={String(viewer) + ":" + id} child={child} />}
-    </S.Container>
+    </Page>
   );
+}
+
+function Waiting({ label }) {
+  return <div className="isol-skeleton" role="status" aria-label={label} aria-busy="true">
+    <div className="isol-skeleton-line" /><div className="isol-skeleton-line" />
+  </div>;
 }
 
 function ChildSettings({ child }) {
@@ -98,11 +104,11 @@ function ChildSettings({ child }) {
     if (valid) setEdit((previous) => ({ ...previous, [name]: value }));
   }
 
-  if (resource.status === "error") return <div role="alert">
+  if (resource.status === "error") return <Feedback role="alert">
     <p>자녀의 관리 조건을 불러오지 못했어요.</p>
     <button type="button" onClick={resource.refresh}>다시 시도</button>
-  </div>;
-  if (!person || !current) return <p role="status">자녀의 관리 조건을 확인 중이에요.</p>;
+  </Feedback>;
+  if (!person || !current) return <Waiting label="자녀의 관리 조건을 확인 중이에요" />;
 
   const profile = availableProfiles.find(({ id }) => id === (person.profileId || child.profileId)) || availableProfiles[0];
   const childInfo = { ...person, name: child.name, src: profile.src };
@@ -147,6 +153,31 @@ function ChildSettings({ child }) {
     </S.StepWrapper>
   );
 }
+
+const Page = styled(S.Container)`
+  width: min(100%, 560px);
+  margin-inline: auto;
+  color: #17345d;
+`;
+
+const Feedback = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff1ed;
+  color: #813c30;
+  button {
+    min-height: 44px;
+    border: 1px solid #cddcf0;
+    border-radius: 9px;
+    padding: 6px 11px;
+    color: #184b90;
+    background: #fff;
+  }
+`;
 
 const Management = styled.div`
   ${tw`

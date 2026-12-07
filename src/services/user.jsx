@@ -45,17 +45,10 @@ export const fetchUserInfo = async (sn, signal) => {
   }
 };
 
-export const updateUserInfo = async (accessToken, newData) => {
-  try {
-    const response = await baseInstance.put(`/users`, newData, {
-      headers: {
-        Authorization: accessToken,
-      },
-    });
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
+export const updateUserInfo = async (newData) => {
+  const { data } = await baseInstance.put("/users", newData);
+  if (data?.success !== true || !data.response) throw new Error("Profile update was not confirmed");
+  return data.response;
 };
 
 export const deleteChild = async (childSn) => {

@@ -172,9 +172,9 @@ export default function AccountPanel({ child, view, approvalKeys }) {
         </div>
       )}
       <nav className="paper-history-links" aria-label="기존 투자 내역">
-        <Link to="/invest/history">이전 투자 제안</Link>
-        <Link to="/invest/tradehistory">이전 거래 내역</Link>
-        <Link to="/invest/investhistory">이전 계좌 내역</Link>
+        <Link className="paper-small-button" to="/invest/history">이전 투자 제안</Link>
+        <Link className="paper-small-button" to="/invest/tradehistory">이전 거래 내역</Link>
+        <Link className="paper-small-button" to="/invest/investhistory">이전 계좌 내역</Link>
       </nav>
     </>
   );

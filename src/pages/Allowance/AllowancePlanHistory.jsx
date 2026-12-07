@@ -1,3 +1,4 @@
+import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { Link } from "react-router-dom";
 import { fullDateLabel, isCalendarDate } from "../Activity/calendarDate";
 
@@ -9,7 +10,7 @@ export default function AllowancePlanHistory({ resource, page, size, onPage }) {
   return (
     <section className="paper-card" aria-labelledby="allowance-plan-history">
       <h2 id="allowance-plan-history">약정별 지급 내역</h2>
-      {resource.status === "loading" && !resource.data && <p className="paper-muted" role="status">약정 내역을 확인 중이에요.</p>}
+      {resource.status === "loading" && !resource.data && <AccountSectionSkeleton label="약정 내역을 확인 중이에요." />}
       {resource.status === "error" && <div className="paper-inline-state" role="alert">
         <p>약정 내역을 불러오지 못했어요.</p>
         <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { LuList, LuSend, LuWallet } from "react-icons/lu";
+import AccountSectionSkeleton from "./AccountSectionSkeleton";
 
 const won = new Intl.NumberFormat("ko-KR");
 
@@ -24,12 +25,12 @@ export default function Account({ onRetry }) {
         <p>원화 잔액</p>
         {hasBalance ? <strong>{won.format(balance)}원</strong>
           : status === "error" ? <p role="alert">잔액을 불러오지 못했어요.</p>
-          : <p role="status">잔액 확인 중…</p>}
+          : <AccountSectionSkeleton label="계좌 잔액 확인 중" />}
         {status === "error" && <button className="parent-home-secondary" type="button" onClick={onRetry}>다시 시도</button>}
       </div>
       <nav className="parent-home-actions" aria-label="보호자 계좌 메뉴">
         <Link to="/account/select" className="parent-home-primary"><LuSend aria-hidden="true" />돈 보내기</Link>
-        <Link to="/account/history" className="parent-home-secondary"><LuList aria-hidden="true" />계좌 내역</Link>
+        <Link to="/account/history" className="parent-home-secondary"><LuList aria-hidden="true" />계좌 입출금 내역</Link>
       </nav>
     </section>
   );
