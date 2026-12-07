@@ -35,7 +35,9 @@ const HistoryListItem = () => {
     return data;
   };
 
-  const filteredData = filterData(data);
+  const filteredData = filterData(data).filter((item) =>
+    item.type === "정기용돈" || (item.type === "일시용돈" && item.status === 4)
+  );
 
   const renderItem = (item) => {
     if (item.type === "일시용돈" && item.status === 4) {

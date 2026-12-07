@@ -14,10 +14,10 @@ function dateLabel(value) {
 export default function MissionHistoryEntries({ rows }) {
   return (
     <Records aria-label="지난 미션">
-      {rows.map(({ id, status, content, price, createDate }) => (
+      {rows.map(({ id, status, content, price, createDate, completeDate }) => (
         <li key={id}>
           <Entry to={"/mission/request/receive/" + id}>
-            <div><strong>{content}</strong>{dateLabel(createDate) && <small>요청 {dateLabel(createDate)}</small>}</div>
+            <div><strong>{content}</strong>{dateLabel(completeDate ?? createDate) && <small>{completeDate ? (status === 4 ? "완료 " : "취소 ") : "요청 "}{dateLabel(completeDate ?? createDate)}</small>}</div>
             <div className="mission-result">
               <span data-status={status}>{status === 4 ? "완료" : "취소"}</span>
               <strong>{price == null ? "—" : amount.format(price) + "원"}</strong>
