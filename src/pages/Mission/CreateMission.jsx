@@ -9,6 +9,7 @@ import * as S from "../../styles/GlobalStyles";
 import { BottomSheet } from "react-spring-bottom-sheet";
 
 import Header from "~/components/common/Header";
+import ConfirmAction from "~/components/common/ConfirmAction";
 import MissionDeadline from "../../components/Mission/MissionDeadline.jsx";
 import { missionDeadlineTimestamp } from "../../components/Mission/missionDeadlineUtils.js";
 import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
@@ -23,6 +24,7 @@ const CreateMission = () => {
   const submission = useRef(false);
   const [selectedOption, setSelectedOption] = useState(missionOptions[0]);
   const navigate = useNavigate();
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   const csn = useSelector((state) => state.user.selectedChildSn);
   const psn = useSelector((state) => state.user.userInfo.sn);
@@ -41,10 +43,12 @@ const CreateMission = () => {
   };
 
   const handleRightClick = () => {
-    if (!submission.current && window.confirm("정말 취소하시겠습니까?")) {
-      dispatch(setInitialState());
-      navigate("/mission");
-    }
+    if (!submission.current) setConfirmCancel(true);
+  };
+
+  const discardDraft = () => {
+    dispatch(setInitialState());
+    navigate("/mission");
   };
 
   const handleInputChange = (e) => {
@@ -138,6 +142,9 @@ const CreateMission = () => {
         </div>
       </BottomSheet>
 
+      <ConfirmAction open={confirmCancel} title="미션 작성을 취소할까요?"
+        description="입력한 내용은 사라져요." cancelLabel="계속 작성" confirmLabel="작성 취소"
+        onCancel={() => setConfirmCancel(false)} onConfirm={discardDraft} />
     </S.Container>
   );
 };

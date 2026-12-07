@@ -1,147 +1,81 @@
-import React, { useEffect, useState } from "react";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import { useDispatch, useSelector } from "react-redux";
+import React, { useCallback } from "react";
+import { useSelector } from "react-redux";
+import { Link, useOutletContext } from "react-router-dom";
+import { LuChevronRight } from "react-icons/lu";
+import styled from "styled-components";
 import EmptyState from "~/components/common/EmptyState";
-import SuggestHistoryListItem from "./SuggestHistoryListItem";
-import { groupDataByDatetwo } from "../../utils/groupDataByDatetwo";
-import { fetchProposal } from "../../services/invest";
-import {
-  setMonth,
-  setStatus,
-  setYear,
-} from "../../store/reducers/common/history";
+import { normalizeSeoulDate } from "../../pages/Activity/calendarDate";
+import { baseInstance } from "../../services/api";
+import { useResource } from "../../utils/useResource";
 
-const SuggestHistoryList = () => {
-  const dispatch = useDispatch();
-  const status = useSelector((state) => state.history.status);
-  const year = useSelector((state) => state.history.year);
-  const month = useSelector((state) => state.history.month);
-  const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
-  const [data, setData] = useState([]);
+const filters = { 1: [3, 4], 2: [1], 3: [5] };
+const labels = { 1: "대기", 3: "수락", 4: "수락", 5: "거절", 6: "불가" };
+const quantity = new Intl.NumberFormat("ko-KR");
 
-  const fetchProposals = async () => {
-    try {
-      if (status === 0) {
-        const data = await fetchProposal(0, selectedChildSn, year, month);
-        setData(data.response);
-      } else if (status === 1) {
-        const [data1, data2] = await Promise.all([
-          fetchProposal(3, selectedChildSn, year, month),
-          fetchProposal(4, selectedChildSn, year, month),
-        ]);
-        setData([...data1.response, ...data2.response]);
-      } else if (status === 2) {
-        const data = await fetchProposal(1, selectedChildSn, year, month);
-        setData(data.response);
-      } else if (status === 3) {
-        const data = await fetchProposal(5, selectedChildSn, year, month);
-        setData(data.response);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
-  console.log(data);
-  useEffect(() => {
-    const currentDate = new Date();
-    dispatch(setYear(currentDate.getFullYear()));
-    dispatch(setMonth(currentDate.getMonth() + 1));
-    dispatch(setStatus(0));
-  }, []);
+export default function SuggestHistoryList() {
+  const { status, year, month } = useSelector((state) => state.history);
+  const viewer = useSelector((state) => state.user.userInfo?.sn);
+  const childId = useOutletContext().id;
+  const load = useCallback(async (signal) => {
+    const { data } = await baseInstance.get("/proposal/invest/history/0", {
+      params: { csn: childId, year, month }, signal,
+    });
+    if (!data?.success || !Array.isArray(data.response)) throw new Error("Invalid investment proposal history");
+    return data.response;
+  }, [childId, year, month]);
+  const { data, error, refresh } = useResource(`${viewer}:${childId}:${year}:${month}`, load);
+  const entries = data?.filter((entry) => status === 0 || filters[status]?.includes(entry.status));
 
-  useEffect(() => {
-    fetchProposals();
-  }, [status, year, month]);
-
-  const groupedData = groupDataByDatetwo(data);
-  const sortedGroupedData = Object.keys(groupedData).sort(
-    (a, b) => new Date(b) - new Date(a)
-  );
-
+  if (error) return <div role="alert">
+    <p>투자 제안 내역을 불러오지 못했어요.</p>
+    <button type="button" className="isol-back-link" onClick={refresh}>다시 조회</button>
+  </div>;
+  if (!entries) return <div className="isol-skeleton" aria-busy="true" role="status" aria-label="투자 제안 내역을 확인 중이에요">
+    <div className="isol-skeleton-line" style={{ "--isol-line-height": "68px" }} />
+  </div>;
+  if (!entries.length) return <EmptyState>선택한 달에 해당하는 투자 제안이 없어요.</EmptyState>;
   return (
-    <Container>
-      {sortedGroupedData.length === 0 ? (
-        <EmptyState>제안 내역이 없어요</EmptyState>
-      ) : (
-        sortedGroupedData.map((date, index) => (
-          <DateGroup key={index}>
-            <DateArea>{date}</DateArea>
-            <Hr />
-            {groupedData[date].map((d) => (
-              <SuggestHistoryListItem key={d.proposeId} data={d} />
-            ))}
-          </DateGroup>
-        ))
-      )}
-    </Container>
+    <History aria-label="이전 투자 제안">
+      {entries.map((entry) => ({ ...entry, date: normalizeSeoulDate(entry.createDate) }))
+        .sort((left, right) => right.date.localeCompare(left.date) || right.proposeId - left.proposeId)
+        .map((entry) => (
+          <li key={entry.proposeId}>
+            <Record to={"/invest/history/" + entry.proposeId}>
+              <div>
+                <strong>{entry.message || "투자 제안"}</strong>
+                <small>{entry.companyName || entry.ticker} · {quantity.format(entry.quantity)}주</small>
+                {(entry.recieverName || entry.date) && <small>{[entry.recieverName, entry.date].filter(Boolean).join(" · ")}</small>}
+              </div>
+              <span>{labels[entry.status] || "상태 미확인"}</span>
+              <LuChevronRight aria-hidden="true" />
+            </Record>
+          </li>
+        ))}
+    </History>
   );
-};
+}
 
-export default SuggestHistoryList;
-
-const Container = styled.div``;
-
-const DateGroup = styled.div`
-  ${tw`mb-9`}
+const History = styled.ul`
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 `;
 
-const DateArea = styled.div`
-  ${tw`font-medium mb-2 text-[#949494]`}
-  font-size: 12px;
-`;
-
-const Hr = styled.hr`
-  ${tw`mb-2`}
-`;
-
-const Wrapper = styled.div`
-  position: relative;
-  width: 100%;
-  min-height: 155px;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  background-color: #ffffff;
-  box-shadow: 0px 0px 4px 0px #98c6ff;
-  border-radius: 15px;
-  padding: 15px;
-
-  margin-bottom: 20px;
-`;
-
-const RowDiv = styled.div`
-  display: flex;
-  justify-content: space-between;
+const Record = styled(Link)`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
   align-items: center;
-`;
-
-const Who = styled.div`
-  font-size: 20px;
-  font-weight: 600;
-  margin-top: 10px;
-`;
-
-const Content = styled.div`
-  font-size: 15px;
-  font-weight: 500;
-  margin-top: 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-`;
-
-const DetailDiv = styled.div`
-  display: flex;
-  justify-content: end;
-  gap: 5px;
-`;
-
-const Div = styled.div`
-  font-size: 17px;
-  font-weight: 500;
-  /* margin-top: 10px; */
-  color: ${(props) => props.$font};
+  gap: 9px;
+  padding: clamp(11px, 2vw, 16px);
+  border: 1px solid #d7e6f5;
+  border-radius: 14px;
+  background: #fff;
+  color: #21456e;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  &:hover { border-color: #a6c7ee; background: #f7fbff; }
+  small { display: block; margin-top: 4px; color: #526b86; font-size: 13px; }
+  span { padding: 3px 8px; border-radius: 18px; background: #e7f1fe; color: #2d547d; font-size: 12px; font-weight: 700; }
 `;

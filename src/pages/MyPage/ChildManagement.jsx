@@ -1,3 +1,4 @@
+import ConfirmAction from "~/components/common/ConfirmAction";
 import React, { useCallback, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
@@ -62,6 +63,7 @@ function ChildSettings({ child }) {
   const [person, current] = resource.data || [];
   const [edit, setEdit] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [message, setMessage] = useState(null);
   const locked = useRef(false);
 
@@ -117,7 +119,6 @@ function ChildSettings({ child }) {
   }
 
   function handleDeleteClick() {
-    if (!window.confirm(child.name + " 아이와의 연결을 삭제할까요?")) return;
     update(async () => {
       await deleteChild(childSn);
       dispatch(removeChild(childSn));
@@ -186,9 +187,13 @@ function ChildSettings({ child }) {
             <dt>{label}</dt><dd>{formatMoneyInput(current[name] * limitUnitWon)}원</dd>
           </div>)}
         </PolicySummary>}
-        {message && (message.error ? <Feedback role="alert">{message.text}</Feedback> : <Saved role="status">{message.text}</Saved>)}
+        {message && !confirmUnlink && (message.error ? <Feedback role="alert">{message.text}</Feedback> : <Saved role="status">{message.text}</Saved>)}
       </SettingsForm>
-      <DeleteButton type="button" disabled={saving} onClick={handleDeleteClick}>아이 연결 삭제</DeleteButton>
+      <DeleteButton type="button" disabled={saving} onClick={() => { setMessage(null); setConfirmUnlink(true); }}>아이 연결 삭제</DeleteButton>
+      <ConfirmAction open={confirmUnlink} title={child.name + " 아이와 연결을 해제할까요?"}
+        description="연결을 해제하면 이 자녀의 요청과 금융 기록을 관리할 수 없어요."
+        confirmLabel="연결 해제 확정" busy={saving} error={message?.error ? message.text : undefined}
+        onCancel={() => setConfirmUnlink(false)} onConfirm={handleDeleteClick} />
     </S.StepWrapper>
   );
 }
