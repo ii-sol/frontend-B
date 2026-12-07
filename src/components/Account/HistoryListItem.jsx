@@ -38,9 +38,13 @@ const HistoryListItem = ({ data }) => {
       case 2:
         return "용돈 조르기";
       case 3:
-        return "미션 완료";
+        return "비정기 용돈";
       case 4:
-        return "대출금";
+        return "정기 용돈";
+      case 5:
+        return "대출 지급";
+      case 6:
+        return "대출 상환";
       default:
         return "알 수 없는 코드";
     }

@@ -3,7 +3,7 @@ import { getCookie, setCookie, removeCookie } from "./cookie";
 import { store } from "../store/stores";
 import { loginSuccess, logout } from "../store/reducers/Auth/user";
 
-export const BASE_URL = "http://localhost:8081/api";
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8081/api";
 
 export const baseInstance = axios.create({
   baseURL: BASE_URL,
@@ -29,7 +29,7 @@ baseInstance.interceptors.request.use(
 baseInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
-    console.log(error);
+    if (error.config?.signal?.aborted || error.config?.url === "/auth/login") return Promise.reject(error);
     const statusCode = error.response?.status;
     if (statusCode == 401) {
       try {
@@ -44,7 +44,6 @@ baseInstance.interceptors.response.use(
             "Refresh-Token": `${refreshToken}`,
           },
         });
-        console.log("refreshResponse", refreshResponse);
         const newAccessToken = refreshResponse.headers.authorization;
         setCookie("accessToken", newAccessToken, {
           path: "/",

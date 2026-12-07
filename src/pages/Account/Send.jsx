@@ -1,65 +1,65 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import tw from "twin.macro";
-import Header from "../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import * as S from "../../styles/GlobalStyles";
+import { isTransferId, isWon, sendTransfer, transferError } from "../../services/transfers";
+import { TransferPage, won } from "./TransferPage";
+import { getTransferDraft, saveTransferDraft } from "./transfer-draft";
 
-const Send = () => {
+export default function Send() {
   const navigate = useNavigate();
+  const owner = useSelector((state) => state.user.userInfo?.sn);
+  const draft = getTransferDraft(owner);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const inFlight = useRef(false);
+  const active = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => { active.current = false; };
+  }, []);
+  if (isTransferId(draft?.receiptId)) return <Navigate to={"/account/complete/" + draft.receiptId} replace />;
 
-  const receiverAccountNum = useSelector(
-    (state) => state.account.receiverAccountNum
-  );
-  const amounts = useSelector((state) => state.account.amounts);
+  const ready = draft?.recipient && /^\d{13}$/.test(draft.receiverAccountNum)
+    && isWon(draft.amountWon) && /^[a-f0-9]{32}$/.test(draft.key);
 
-  const complete = () => {
-    navigate("/account/complete");
-  };
+  async function confirm() {
+    if (!ready || inFlight.current) return;
+    inFlight.current = true;
+    setSending(true);
+    setError("");
+    try {
+      saveTransferDraft(owner, { ...draft, attempted: true });
+      const result = await sendTransfer(draft);
+      saveTransferDraft(owner, { receiptId: result.id });
+      if (active.current) navigate("/account/complete/" + result.id, { replace: true });
+    } catch (failure) {
+      const status = failure?.response?.status;
+      const knownFailure = status === 400 || status === 422;
+      if (knownFailure) saveTransferDraft(owner, { ...draft, attempted: false });
+      if (active.current) setError(transferError(failure, "송금 결과를 아직 확인하지 못했어요. 같은 요청으로 다시 확인해 주세요."));
+    } finally {
+      inFlight.current = false;
+      if (active.current) setSending(false);
+    }
+  }
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"돈 보내기"}
-        onLeftClick={() => navigate("/")}
-      />
-      <div tw="flex flex-col items-center ">
-        <div tw="flex flex-col items-center mt-40">
-          <p tw="text-4xl font-bold mt-2">
-            {amounts ? amounts.toLocaleString() : 0}
-            원을
-          </p>
-          <p tw="text-2xl font-semibold mt-2">보낼게요</p>
-        </div>
-
-        <div tw="flex flex-col w-full mt-64">
-          <div tw="flex justify-between px-4 py-2 border-t border-b border-gray-300">
-            <span>받는 분에게 표시</span>
-            <span>정우성</span>
-          </div>
-          <div tw="flex justify-between px-4 py-2 border-b border-gray-300">
-            <span>출금 계좌</span>
-            <span>01024560197-01</span>
-          </div>
-          <div tw="flex justify-between px-4 py-2 border-b border-gray-300">
-            <span>입금 계좌</span>
-            <span>
-              {receiverAccountNum
-                ? `${receiverAccountNum.slice(
-                    0,
-                    11
-                  )}-${receiverAccountNum.slice(-2)}`
-                : ""}
-            </span>
-          </div>
-        </div>
-
-        <S.BottomBtn onClick={complete}>보내기</S.BottomBtn>
-      </div>
-    </>
+    <TransferPage title="송금 정보 확인" back={draft?.attempted ? "/" : "/account/money"}>
+      {ready ? (
+        <>
+          <dl className="paper-transfer-details">
+            <div><dt>받는 분</dt><dd>{draft.recipient.receiverName}</dd></div>
+            <div><dt>입금 계좌</dt><dd>{draft.recipient.maskedAccountNum}</dd></div>
+            <div><dt>보낼 금액</dt><dd>{won.format(draft.amountWon)}원</dd></div>
+          </dl>
+          {error && <p className="paper-error" role="alert">{error}</p>}
+          <button className="paper-primary" type="button" onClick={confirm} disabled={sending}>
+            {sending ? "송금 확인 중…" : draft.attempted ? "같은 요청 다시 확인" : "보내기"}
+          </button>
+        </>
+      ) : (
+        <><p>송금할 계좌와 금액을 먼저 입력해 주세요.</p><Link className="paper-inline-link" to="/account/select">송금 시작</Link></>
+      )}
+    </TransferPage>
   );
-};
-
-export default Send;
+}

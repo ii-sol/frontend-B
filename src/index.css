@@ -5,11 +5,11 @@
 @tailwind utilities;
 
 #root {
-  font-family: "Pretendard Variable";
+  font-family: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 .modal {
-  font-family: "Pretendard Variable";
+  font-family: "Pretendard Variable", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 }
 
 html,
@@ -116,13 +116,11 @@ section {
   display: block;
 }
 body {
-  -ms-overflow-style: none;
-  background: #f7faff;
+  background: #f2f6fc;
+  color: #142946;
+  accent-color: #2459ad;
 }
 
-::-webkit-scrollbar {
-  display: none;
-}
 
 ol,
 ul {
@@ -150,4 +148,65 @@ button {
   border: none;
   background-color: transparent;
   cursor: pointer;
+}
+
+/* Shared browser and keyboard behavior across both role apps. */
+.isol-route-frame {
+  --isol-shell-padding: clamp(14px, 4vw, 30px);
+  width: min(100%, 1220px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: var(--isol-shell-padding);
+}
+.isol-route-content:focus {
+  outline: none;
+}
+.isol-skip-link {
+  position: fixed;
+  z-index: 1000;
+  top: 10px;
+  left: 10px;
+  padding: 10px 16px;
+  transform: translateY(-160%);
+  border-radius: 8px;
+  background: #12386f;
+  color: white;
+  font-weight: 700;
+}
+.isol-skip-link:focus {
+  transform: none;
+}
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #225ab7;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .isol-skip-link { transition: none; }
+}
+
+.isol-route-feedback {
+  width: min(100%, 480px);
+  margin: 36px auto;
+  padding: 22px;
+  border: 1px solid #d9e4f4;
+  border-radius: 16px;
+  background: #fff;
+  color: #213c64;
+}
+.isol-route-feedback h1 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 740;
+}
+.isol-route-feedback a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: #1b519c;
+  font-weight: 650;
+  text-underline-offset: 3px;
 }

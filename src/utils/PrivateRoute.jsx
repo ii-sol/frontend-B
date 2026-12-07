@@ -1,11 +1,8 @@
 import React from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import isLogin from "./isLogin";
 
-const PrivateRoute = ({ children }) => {
-  const isLoggedIn = isLogin();
-
-  return isLoggedIn ? children : <Navigate to="/login" />;
-};
-
-export default PrivateRoute;
+export default function PrivateRoute({ children }) {
+  const { pathname, search, hash } = useLocation();
+  return isLogin() ? children : <Navigate to="/login" replace state={{ returnTo: pathname + search + hash }} />;
+}

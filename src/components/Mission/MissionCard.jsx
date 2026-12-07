@@ -1,53 +1,35 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import tw from "twin.macro";
 import { styled } from "styled-components";
-import { useNavigate } from "react-router-dom";
-
 import { normalizeNumber } from "../../utils/normalizeNumber";
-import { acceptMissionRequest } from "../../services/mission";
-import { deleteOngoingData } from "../../store/reducers/Mission/mission";
-import { useSelector, useDispatch } from "react-redux";
 
 import MissionImage from "~/assets/img/common/happySol.svg";
 
-const MissionCard = ({ id, status, dday, mission, allowance }) => {
+const MissionCard = ({ status, dday, mission, allowance, onDecision }) => {
   const [isClicked, setIsClicked] = useState(false);
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
 
-  const psn = useSelector((state) => state.user.userInfo.sn);
-  const csn = useSelector((state) => state.user.selectedChildSn);
-
-  const handleCardClick = () => {
-    setIsClicked(!isClicked);
-  };
-
-  const handleRejectClick = async () => {
-    if (window.confirm("거절하시겠습니까?")) {
-      try {
-        await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: false });
-        dispatch(deleteOngoingData(id));
-        navigate("/mission");
-      } catch (error) {
-        console.error("미션 거절 중 오류 발생:", error);
-      }
+  async function decide(event, answer) {
+    event.stopPropagation();
+    if (locked.current || !onDecision || !window.confirm(answer ? "완료하시겠습니까?" : "거절하시겠습니까?")) return;
+    locked.current = true;
+    setPending(true);
+    setError("");
+    try {
+      await onDecision(answer);
+      setIsClicked(false);
+    } catch {
+      setError("미션 처리에 실패했어요. 다시 시도해 주세요.");
+    } finally {
+      locked.current = false;
+      setPending(false);
     }
-  };
-
-  const handleAcceptClick = async () => {
-    if (window.confirm("완료하시겠습니까?")) {
-      try {
-        await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: true });
-        dispatch(deleteOngoingData(id));
-        navigate("/mission");
-      } catch (error) {
-        console.error("미션 완료 중 오류 발생:", error);
-      }
-    }
-  };
+  }
 
   return (
-    <Container onClick={handleCardClick}>
+    <Container>
       <Content>
         {status === 6 && <StatusTag status={status}>{status === 6 ? "다 했어요!" : status}</StatusTag>}
         {dday !== undefined && dday !== null && dday !== -19899 && status !== 6 && <StatusTag dday={dday}>{dday === 0 ? "D-day" : `D-${dday}`}</StatusTag>}
@@ -56,16 +38,19 @@ const MissionCard = ({ id, status, dday, mission, allowance }) => {
         <Allowance>{normalizeNumber(allowance)}원</Allowance>
       </Content>
       {status === 6 || status === "완료" ? <Img src={MissionImage} alt="아이콘" /> : <></>}
-      {status === 6 && isClicked && (
+      {onDecision && !isClicked && <ActionButton type="button" onClick={() => setIsClicked(true)}>검토</ActionButton>}
+      {onDecision && isClicked && (
         <Overlay>
           <ButtonContainer>
-            <ActionButton text="거절" onClick={handleRejectClick}>
+            <ActionButton type="button" disabled={pending} text="거절" onClick={(event) => decide(event, false)}>
               거절
             </ActionButton>
-            <ActionButton text="수락" onClick={handleAcceptClick}>
+            <ActionButton type="button" disabled={pending} text="수락" onClick={(event) => decide(event, true)}>
               완료
             </ActionButton>
+            <ActionButton type="button" disabled={pending} onClick={() => setIsClicked(false)}>닫기</ActionButton>
           </ButtonContainer>
+          {error && <p role="alert" style={{ color: "white" }}>{error}</p>}
         </Overlay>
       )}
     </Container>
@@ -86,7 +71,6 @@ const Container = styled.div`
   height: 232px;
   border-radius: 20px;
   box-shadow: 0px 0px 15px 0px rgba(151, 178, 221, 0.4);
-  cursor: pointer;
   background-color: white;
 `;
 
@@ -134,6 +118,8 @@ const Overlay = styled.div`
     bg-black
     bg-opacity-50
     flex
+    flex-col
+    gap-2
     items-center
     justify-center
     rounded-2xl
@@ -143,7 +129,9 @@ const Overlay = styled.div`
 const ButtonContainer = styled.div`
   ${tw`
     flex
-    gap-2
+    gap-1
+    flex-wrap
+    justify-center
   `}
 `;
 

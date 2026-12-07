@@ -1,80 +1,50 @@
-import React, { useState } from "react";
-import tw from "twin.macro";
-import { useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
-import Keypad from "../../components/Loan/KeyPad";
-import NextButton from "../../components/Loan/NextButton";
-import Header from "../../components/common/Header";
-import { MdArrowBackIos } from "react-icons/md";
-import SolImage from "~/assets/img/common/curiousSol.svg";
-import { setAmounts } from "../../store/reducers/Account/account";
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { isWon } from "../../services/transfers";
+import { requestKey } from "../../utils/requestKey";
+import { TransferPage, won } from "./TransferPage";
+import { getTransferDraft, saveTransferDraft } from "./transfer-draft";
 
-const AccountMoney = () => {
-  const [amount, setAmount] = useState("0");
-  const [error, setError] = useState("");
+export default function AccountMoney() {
+  const owner = useSelector((state) => state.user.userInfo?.sn);
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const balance = useSelector((state) => state.account.balance1);
+  const draft = getTransferDraft(owner);
+  const [amount, setAmount] = useState(() => draft?.amountWon ? String(draft.amountWon) : "");
+  const [error, setError] = useState("");
+  if (draft?.attempted) return <Navigate to="/account/send" replace />;
 
-  const handleButtonClick = (value) => {
-    if (value === "←") {
-      setAmount((prev) => (prev.length > 1 ? prev.slice(0, -1) : "0"));
-    } else if (value === "00") {
-      setAmount((prev) => (prev !== "0" ? prev + "00" : "0"));
-    } else {
-      setAmount((prev) => (prev === "0" ? value : prev + value));
+  function next(event) {
+    event.preventDefault();
+    const amountWon = Number(amount);
+    if (!isWon(amountWon)) {
+      setError("보낼 원화 금액을 확인해 주세요.");
+      return;
     }
-    setError("");
-  };
-
-  const handleNext = () => {
-    const numericAmount = parseInt(amount.replace(/,/g, ""), 10);
-    if (numericAmount > 0) {
-      dispatch(setAmounts(numericAmount));
-      if (balance > numericAmount) {
-        navigate("/account/send");
-      } else {
-        setError("이체 금액이 현재 잔고를 초과했습니다.");
-      }
-    } else {
-      setError("금액을 입력해주세요.");
+    try {
+      saveTransferDraft(owner, { ...draft, amountWon, key: requestKey() });
+      navigate("/account/send");
+    } catch {
+      setError("송금 준비를 저장할 수 없어요. 다시 시도해 주세요.");
     }
-  };
-
-  const formatAmount = (amount) => {
-    return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  };
+  }
 
   return (
-    <>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"돈 보내기"}
-        onLeftClick={() => {
-          navigate("/");
-        }}
-      />
-      <div tw="flex flex-col gap-7" style={{ height: "calc(100vh - 60px)" }}>
-        <div tw="flex flex-col items-center mt-4 gap-7">
-          <h2 tw="text-2xl font-semibold">얼마를 보낼래요?</h2>
-          <img src={SolImage} alt="Money Hand" tw="w-[40%]" />
-        </div>
-        <main tw="flex flex-col items-center flex-grow justify-start mt-2">
-          <div tw="bg-gray-200 rounded-2xl p-2 pl-3 pr-3 flex items-center justify-center mt-2">
-            <p tw="text-xl">{formatAmount(amount)} 원</p>
-          </div>
-          {error && (
-            <div tw="text-red-500 text-sm text-center mt-2">{error}</div>
-          )}
-          <Keypad onButtonClick={handleButtonClick} />
-          <div tw="mt-4">
-            <NextButton onClick={handleNext} />
-          </div>
-        </main>
-      </div>
-    </>
+    <TransferPage title="보낼 금액" back="/account/select">
+      {draft?.recipient ? (
+        <form className="paper-transfer-form" onSubmit={next}>
+          <p>{draft.recipient.receiverName} · {draft.recipient.maskedAccountNum}</p>
+          <label htmlFor="transfer-amount">보낼 금액 (원)</label>
+          <input id="transfer-amount" value={amount ? won.format(Number(amount)) : ""} onChange={(event) => {
+            setAmount(event.target.value.replace(/\D/g, "").slice(0, 10));
+            setError("");
+          }} type="text" inputMode="numeric" placeholder="금액을 입력해 주세요" aria-invalid={Boolean(error)} />
+          {error && <p className="paper-error" role="alert">{error}</p>}
+          <button type="submit" className="paper-primary">다음</button>
+        </form>
+      ) : (
+        <><p>송금을 시작하려면 받는 계좌를 먼저 확인해 주세요.</p><Link className="paper-inline-link" to="/account/select">받는 계좌 확인</Link></>
+      )}
+    </TransferPage>
   );
-};
-
-export default AccountMoney;
+}

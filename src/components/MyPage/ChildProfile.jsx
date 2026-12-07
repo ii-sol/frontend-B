@@ -6,7 +6,8 @@ import { getCredibility } from "../../utils/getCredibility";
 
 const ChildProfile = ({ childInfo }) => {
   const initialBirthDate = new Date(childInfo.birthDate);
-  const initialBirthDateString = initialBirthDate.toISOString().slice(0, 10);
+  const initialBirthDateString = childInfo.birthDate && Number.isFinite(initialBirthDate.getTime())
+    ? initialBirthDate.toISOString().slice(0, 10) : "미확인";
   const [profileData, setProfileData] = useState({
     name: childInfo.name,
     birthDate: initialBirthDateString,

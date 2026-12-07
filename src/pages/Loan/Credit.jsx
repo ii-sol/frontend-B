@@ -12,7 +12,6 @@ const CreditScoreInfo = () => {
   const [baseRate, setBaseRate] = useState(0); // 기본 금리
   const [loanLimit, setLoanLimit] = useState(0); // 기본 대출 한도
   const [investLimit, setInvestLimit] = useState(0); // 기본 투자 한도
-  const [score, setScore] = useState(0);
   const [grad, setGrad] = useState("");
   const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
 
@@ -30,7 +29,6 @@ const CreditScoreInfo = () => {
           baseInstance.get(limitBaseUrl),
           baseInstance.get(scoreBaseUrl),
         ]);
-        console.log(score);
 
         const baseRate = creditResponse.data.response.baseRate;
         const loanLimit = creditResponse.data.response.loanLimit;
@@ -40,35 +38,9 @@ const CreditScoreInfo = () => {
         setBaseRate(baseRate);
         setLoanLimit(loanLimit);
         setInvestLimit(investLimit);
-        setScore(fetchedScore);
 
-        // 기준 금리와 상한 금액을 조정하는 로직
-        if (fetchedScore <= 19) {
-          setGrad("매우 낮음");
-          setBaseRate(Math.max(baseRate + 2, 0)); // 기준 금리보다 2% 높음, 음수가 되지 않도록 설정
-          setLoanLimit(Math.max(loanLimit - 100, 0)); // 기준 상한 금액보다 100만원 낮음, 음수가 되지 않도록 설정
-          setInvestLimit(Math.max(investLimit - 100, 0)); // 기준 상한 금액보다 100만원 낮음, 음수가 되지 않도록 설정
-        } else if (fetchedScore <= 39) {
-          setGrad("낮음");
-          setBaseRate(Math.max(baseRate + 1, 0)); // 기준 금리보다 1% 높음, 음수가 되지 않도록 설정
-          setLoanLimit(Math.max(loanLimit - 50, 0)); // 기준 상한 금액보다 50만원 낮음, 음수가 되지 않도록 설정
-          setInvestLimit(Math.max(investLimit - 50, 0)); // 기준 상한 금액보다 50만원 낮음, 음수가 되지 않도록 설정
-        } else if (fetchedScore <= 59) {
-          setGrad("보통");
-          setBaseRate(baseRate); // 기준 금리
-          setLoanLimit(loanLimit); // 기준 상한 금액
-          setInvestLimit(investLimit); // 기준 상한 금액
-        } else if (fetchedScore <= 79) {
-          setGrad("높음");
-          setBaseRate(Math.max(baseRate - 1, 0)); // 기준 금리보다 1% 낮음, 음수가 되지 않도록 설정
-          setLoanLimit(loanLimit + 50); // 기준 상한 금액보다 50만원 높음
-          setInvestLimit(investLimit + 50); // 기준 상한 금액보다 50만원 높음
-        } else if (fetchedScore <= 100) {
-          setGrad("매우 높음");
-          setBaseRate(Math.max(baseRate - 2, 0)); // 기준 금리보다 2% 낮음, 음수가 되지 않도록 설정
-          setLoanLimit(loanLimit + 100); // 기준 상한 금액보다 100만원 높음
-          setInvestLimit(investLimit + 100); // 기준 상한 금액보다 100만원 높음
-        }
+        setGrad(fetchedScore <= 19 ? "매우 낮음"
+          : fetchedScore <= 39 ? "낮음" : fetchedScore <= 59 ? "보통" : fetchedScore <= 79 ? "높음" : "매우 높음");
       } catch (error) {
         console.error("Failed to fetch data", error);
       }
@@ -76,8 +48,6 @@ const CreditScoreInfo = () => {
 
     fetchCredit();
   }, []);
-
-  console.log(baseRate, investLimit, loanLimit);
 
   return (
     <>
@@ -94,9 +64,9 @@ const CreditScoreInfo = () => {
           <p tw="text-gray-700 leading-relaxed">
             {loanLimit}만원까지 빌리기 요청을 할 수 있어요.
             <br />
-            금리 {baseRate}%에 돈을 빌릴 수 있어요.
+            보호자가 정한 기준 금리는 연 {baseRate}%예요.
             <br />
-            {investLimit}만원까지 투자할 수 있어요.
+            모의투자 주문당 한도는 {investLimit}만원이에요.
           </p>
         </div>
 
@@ -125,10 +95,7 @@ const CreditScoreInfo = () => {
                 대출
               </div>
               <p tw="text-gray-700">
-                대출 상환하면 5점이 <span tw="text-red-500">올라요</span>
-                <br />
-                대출이 연체되면 일마다 1점이{" "}
-                <span tw="text-blue-500">떨어져요</span>
+                대출을 모두 상환하면 5점이 <span tw="text-red-500">올라요</span>
               </p>
             </li>
             <li tw="flex items-center mb-3">

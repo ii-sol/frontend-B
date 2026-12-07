@@ -1,121 +1,80 @@
-import React, { useState, useEffect } from "react";
-import { useLocation, useParams, useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-import { fetchMissionDetail, acceptMissionRequest } from "../../services/mission";
-import { setMissionData, setOngoingData } from "../../store/reducers/Mission/mission";
-import { useSelector, useDispatch } from "react-redux";
-
+import { useCallback, useRef, useState } from "react";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { acceptMissionRequest, fetchMissionDetail } from "../../services/mission";
+import { useResource } from "../../utils/useResource";
 import { normalizeNumber } from "../../utils/normalizeNumber";
+import "../Investment/simulation/simulation.css";
 
-import MissionRequestImage from "~/assets/img/common/sdamSol.svg";
+const time = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
 
-import Header from "~/components/common/Header";
+function formatDate(date) {
+  const value = date ? new Date(date) : null;
+  return value && Number.isFinite(value.getTime()) ? time.format(value) : "지정되지 않음";
+}
 
-const padZero = (num) => (num < 10 ? `0${num}` : num);
-
-const ReceivedDetail = () => {
+export default function ReceivedDetail() {
   const { id } = useParams();
-  const location = useLocation();
-  const { name } = location.state || {};
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const [cancelDate, setCancelDate] = useState("");
-
-  const childSn = useSelector((state) => state.user.selectedChildSn);
-  const mission = useSelector((state) => state.mission.missionData);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const data = await fetchMissionDetail(id);
-
-        if (data) {
-          const dueDate = new Date(data.dueDate);
-          const formattedDueDate = `${dueDate.getFullYear()}.${padZero(dueDate.getMonth() + 1)}.${padZero(dueDate.getDate())}`;
-
-          const currentDate = new Date();
-          const cancelDate = new Date(currentDate.setDate(currentDate.getDate() + 3));
-          const formattedCancelDate = `${cancelDate.getFullYear()}.${padZero(cancelDate.getMonth() + 1)}.${padZero(cancelDate.getDate())}`;
-
-          const finalCancelDate = new Date(Math.min(cancelDate.getTime(), dueDate.getTime()));
-          const formattedFinalCancelDate = `${finalCancelDate.getFullYear()}.${padZero(finalCancelDate.getMonth() + 1)}.${padZero(finalCancelDate.getDate())}`;
-
-          dispatch(setMissionData({ ...data, formattedDueDate }));
-          setCancelDate(formattedFinalCancelDate);
-        }
-      } catch (error) {
-        console.error("Error fetching mission detail:", error);
-      }
-    };
-
-    fetchData();
-  }, [dispatch, id]);
-
-  const psn = useSelector((state) => state.user.userInfo.sn);
-  const csn = useSelector((state) => state.user.selectedChildSn);
-
-  const handleLeftClick = () => {
-    navigate("/mission");
-  };
-
-  const handleRejectClick = async () => {
-    try {
-      await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: false });
-      navigate("/mission");
-    } catch (error) {
-      console.error("Error rejecting the mission:", error);
+  const child = useOutletContext();
+  const parentSn = useSelector((state) => state.user.userInfo?.sn);
+  const load = useCallback(async (signal) => {
+    const item = await fetchMissionDetail(id, signal);
+    if (String(item?.id) !== id || String(item.childSn) !== child.id || String(item.parentsSn) !== String(parentSn)) {
+      throw new Error("선택한 자녀의 미션을 확인할 수 없습니다.");
     }
-  };
+    return item;
+  }, [id, child.id, parentSn]);
+  const validId = /^[1-9]\d{0,9}$/.test(id) && Number(id) <= 2147483647;
+  const resource = useResource(validId ? [parentSn, child.id, id].join(":") : null, load);
+  const mission = resource.data;
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
 
-  const handleAcceptClick = async () => {
+  async function decide(answer) {
+    if (mission?.status !== 1 || inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    setError("");
     try {
-      await acceptMissionRequest({ id: id, childSn: csn, parentsSn: psn, answer: true });
-      navigate("/mission");
-    } catch (error) {
-      console.error("Error completing the mission:", error);
+      await acceptMissionRequest({ id: mission.id, childSn: mission.childSn, parentsSn: mission.parentsSn, answer });
+      navigate("/mission", { replace: true });
+    } catch {
+      setError("미션 요청을 처리하지 못했어요. 상태를 확인하고 다시 시도해 주세요.");
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
-  };
+  }
 
   return (
-    <S.Container>
-      <Header left={"<"} onLeftClick={handleLeftClick} title={"미션"} right={""} />
-      <S.StepWrapper>
-        <CompleteContainer>
-          <S.Question tw="text-[25px]">미션을 요청받았어요!</S.Question>
-          <Img src={MissionRequestImage} alt="mission" />
-          <S.Question>{name}</S.Question>
-          <S.CompleteCard>
-            <div>"{mission.content}"</div>
-            <div tw="text-[#154B9B]">{normalizeNumber(mission.price)}원</div>
-            <div tw="text-base">미션 완료일 : {mission.formattedDueDate}</div>
-          </S.CompleteCard>
-          <div tw="text-xs font-bold">
-            <span tw="text-[#154B9B]">{cancelDate}</span> 까지 응답하지 않으면 취소돼요
-          </div>
-        </CompleteContainer>
-        <S.BottomBtnWrapper>
-          <S.rejectBtn onClick={handleRejectClick}>거절</S.rejectBtn>
-          <S.acceptBtn onClick={handleAcceptClick}>수락</S.acceptBtn>
-        </S.BottomBtnWrapper>
-      </S.StepWrapper>
-    </S.Container>
+    <main className="paper-workspace" lang="ko">
+      <header className="paper-header"><h1>미션 요청</h1></header>
+      <section className="paper-card">
+        {!validId && <p>미션 번호를 확인해 주세요.</p>}
+        {resource.status === "loading" && <p role="status">미션을 확인 중이에요.</p>}
+        {resource.status === "error" && <div className="paper-inline-state" role="alert">
+          <p>미션 요청을 불러오지 못했어요.</p>
+          <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>
+        </div>}
+        {mission && (
+          <>
+            <h2>{child.name}의 미션</h2>
+            <dl className="paper-transfer-details">
+              <div><dt>미션 내용</dt><dd>{mission.content}</dd></div>
+              <div><dt>보상 금액</dt><dd>{normalizeNumber(mission.price)}원</dd></div>
+              <div><dt>미션 마감일</dt><dd>{formatDate(mission.dueDate)}</dd></div>
+            </dl>
+            {mission.status === 1 ? <div className="paper-order-actions">
+              <button className="paper-small-button" type="button" disabled={saving} onClick={() => decide(false)}>거절</button>
+              <button className="paper-primary" type="button" disabled={saving} onClick={() => decide(true)}>수락</button>
+            </div> : <p className="paper-muted">응답을 기다리는 미션이 아니에요.</p>}
+          </>
+        )}
+        {error && <p className="paper-error" role="alert">{error}</p>}
+      </section>
+      <Link className="paper-inline-link" to="/mission">미션 목록</Link>
+    </main>
   );
-};
-
-export default ReceivedDetail;
-
-const CompleteContainer = styled.div`
-  ${tw`flex
-  flex-col
-  items-center
-  my-8
-  gap-2`}
-`;
-
-const Img = styled.img`
-  width: 40%;
-  height: auto;
-  // box-shadow: 0px 0px 80px 0px rgba(151, 178, 221, 0.4);
-`;
+}

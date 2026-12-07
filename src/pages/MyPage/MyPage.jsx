@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import tw from "twin.macro";
 import { styled } from "styled-components";
 import { fetchUserInfo } from "../../services/user";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import * as S from "../../styles/GlobalStyles";
-import { setChildInfo } from "../../store/reducers/common/family";
+import { useLinkedChildren } from "../../utils/useLinkedChildren";
+import { useResource } from "../../utils/useResource";
 
 import Header from "~/components/common/Header";
 import Profile from "~/components/MyPage/Profile";
@@ -16,71 +17,38 @@ import FAQImage from "~/assets/img/MyPage/faq.svg";
 import availableProfiles from "../../assets/data/profileImages";
 
 const MyPage = () => {
-  const [userInfo, setUserInfo] = useState(null);
-  const [profiles, setProfiles] = useState([]);
-
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const sn = useSelector((state) => state.user.userInfo?.sn);
+  const family = useLinkedChildren(sn);
+  const load = useCallback((signal) => fetchUserInfo(sn, signal), [sn]);
+  const user = useResource(sn ? String(sn) : null, load);
+  const profiles = family.data || [];
 
-  const sn = useSelector((state) => state.user.userInfo.sn);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
-  const childInfo = useSelector((state) => state.family.childInfo);
-
-  useEffect(() => {
-    const fetchUserData = async () => {
-      try {
-        const data = await fetchUserInfo(sn);
-        setUserInfo(data);
-        if (familyInfo) {
-          const familyProfiles = await Promise.all(
-            familyInfo.map(async (member, index) => {
-              const memberInfo = await fetchUserInfo(member.sn);
-              const selectedProfile = availableProfiles.find((profile) => profile.id === memberInfo.profileId);
-              const profileImageSrc = selectedProfile ? selectedProfile.src : profiles[0].src;
-              return {
-                id: index,
-                sn: member.sn,
-                src: profileImageSrc,
-                name: member.name,
-                phoneNum: memberInfo.phoneNum,
-                score: memberInfo.score,
-                birthDate: memberInfo.birthDate,
-              };
-            })
-          );
-          setProfiles(familyProfiles);
-          dispatch(setChildInfo(familyProfiles));
-        }
-      } catch (error) {
-        console.error(error);
-      }
-    };
-
-    if (sn) {
-      fetchUserData();
-    }
-  }, [sn, familyInfo]);
-
-  const handleLeftClick = () => {
-    navigate("/");
-  };
-
-  const handleChildClick = (id) => {
-    navigate(`/mypage/child/${id}`);
-  };
+  const handleLeftClick = () => navigate("/");
 
   return (
     <S.Container>
       <Header onLeftClick={handleLeftClick} title={"마이페이지"} right={""} />
       <S.StepWrapper>
-        {userInfo ? <Profile userInfo={userInfo} /> : <LoadingPlaceholder>Loading...</LoadingPlaceholder>}
+        {user.data && <Profile key={String(sn)} userInfo={user.data} />}
+        {user.status === "loading" && <LoadingPlaceholder role="status">내 프로필을 확인 중이에요.</LoadingPlaceholder>}
+        {user.status === "error" && <div role="alert">
+          <p>내 프로필을 불러오지 못했어요.</p>
+          <button type="button" onClick={user.refresh}>다시 시도</button>
+        </div>}
         <Management>
           <S.Phrase>연결 관리</S.Phrase>
         </Management>
+        {family.status === "loading" && <p role="status">연결된 자녀를 확인 중이에요.</p>}
+        {family.status === "error" && <div role="alert">
+          <p>연결된 자녀를 불러오지 못했어요.</p>
+          <button type="button" onClick={family.refresh}>다시 시도</button>
+        </div>}
+        {family.status === "ready" && !profiles.length && <p>연결된 자녀가 없어요.</p>}
         <MemberGrid>
           {profiles.map((profile) => (
-            <ProfileWrapper key={profile.id} onClick={() => handleChildClick(profile.id)}>
-              <ProfileImage src={profile.src} />
+            <ProfileWrapper key={profile.id} type="button" onClick={() => navigate("/mypage/child/" + profile.id)}>
+              <ProfileImage src={(availableProfiles.find(({ id }) => id === profile.profileId) || availableProfiles[0]).src} alt="" />
               <ProfileName>{profile.name}</ProfileName>
             </ProfileWrapper>
           ))}
@@ -117,7 +85,7 @@ const MemberGrid = styled.div`
   gap: 16px;
 `;
 
-const ProfileWrapper = styled.div`
+const ProfileWrapper = styled.button`
   ${tw`
     flex
     flex-col

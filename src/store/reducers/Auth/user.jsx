@@ -1,18 +1,12 @@
-import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import { fetchFamilyInfo as reqFetchFamilyInfo } from "../../../services/user";
+import { createSlice } from "@reduxjs/toolkit";
+
 const initialState = {
   isLoggedIn: false,
   userInfo: {
     name: null,
     profileId: null,
     sn: null,
-    familyInfo: [
-      {
-        sn: null,
-        profileId: null,
-        name: null,
-      },
-    ],
+    familyInfo: [],
   },
   accessToken: null,
   refreshToken: null,
@@ -21,31 +15,32 @@ const initialState = {
   clickedChildSn: null,
 };
 
-export const fetchFamilyInfo = createAsyncThunk(
-  "user/fetchFamilyInfo",
-  async (data, thunkAPI) => {
-    const response = await reqFetchFamilyInfo();
-    console.log(response);
-    return response;
-  }
-);
-
 const userSlice = createSlice({
   name: "user",
-  initialState: initialState,
+  initialState,
   reducers: {
     loginSuccess(state, action) {
+      if (String(state.userInfo?.sn) !== String(action.payload.userInfo?.sn)) {
+        state.selectedChildSn = null;
+        state.selectedChildName = null;
+        state.clickedChildSn = null;
+      }
       state.isLoggedIn = true;
-      console.log(action.payload);
       state.userInfo = action.payload.userInfo;
       state.accessToken = action.payload.accessToken;
       state.refreshToken = action.payload.refreshToken;
     },
-    logout(state) {
-      state.isLoggedIn = false;
-      state.userInfo = null;
-      state.accessToken = null;
-      state.refreshToken = null;
+    logout() {
+      return initialState;
+    },
+    setActiveChild(state, action) {
+      state.selectedChildSn = action.payload?.serial ?? null;
+      state.selectedChildName = action.payload?.name ?? null;
+    },
+    setLinkedChildren(state, action) {
+      if (String(state.userInfo?.sn) === action.payload.viewerId) {
+        state.userInfo.familyInfo = action.payload.children;
+      }
     },
     setSelectedChildSn(state, action) {
       state.selectedChildSn = action.payload;
@@ -57,30 +52,23 @@ const userSlice = createSlice({
       state.clickedChildSn = action.payload;
     },
     removeChild(state, action) {
-      const snToRemove = action.payload;
-      state.userInfo.familyInfo = state.userInfo.familyInfo.filter(
-        (member) => member.sn !== snToRemove
+      const removedId = String(action.payload);
+      state.userInfo.familyInfo = (state.userInfo.familyInfo || []).filter(
+        (member) => String(member.sn) !== removedId,
       );
+      if (String(state.selectedChildSn) === removedId) {
+        state.selectedChildSn = null;
+        state.selectedChildName = null;
+      }
     },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(fetchFamilyInfo.fulfilled, (state, action) => {
-        state.loading = "fulfilled";
-        state.userInfo.familyInfo = action.payload.response;
-      })
-      .addCase(fetchFamilyInfo.pending, (state) => {
-        state.loading = "pending";
-      })
-      .addCase(fetchFamilyInfo.rejected, (state) => {
-        state.loading = "rejected";
-      });
   },
 });
 
 export const {
   loginSuccess,
   logout,
+  setActiveChild,
+  setLinkedChildren,
   setSelectedChildSn,
   setSelectedChildName,
   setClickedChildSn,

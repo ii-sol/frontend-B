@@ -1,61 +1,31 @@
 import { baseInstance } from "./api";
 
-export const fetchMissionDetail = async (id) => {
-  try {
-    const response = await baseInstance.get(`/missions/${id}`);
+async function readMission(path, signal, params) {
+  const { data } = await baseInstance.get(path, { signal, params });
+  if (data?.success !== true || data.response == null) throw new Error("미션을 확인할 수 없습니다.");
+  return data.response;
+}
 
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
-};
+export function fetchMissionDetail(id, signal) {
+  return readMission("/missions/" + id, signal);
+}
 
-export const fetchMissions = async (sn, status) => {
-  try {
-    const response = await baseInstance.get(`/missions/${sn}/filter?statue=${status}`);
+export function fetchMissions(sn, status) {
+  return readMission("/missions/" + sn + "/filter", undefined, { status });
+}
 
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
-};
+export function fetchPendingMissions(sn, signal) {
+  return readMission("/missions/" + sn + "/pending", signal);
+}
 
-export const fetchPendingMissions = async (sn) => {
-  try {
-    const response = await baseInstance.get(`/missions/${sn}/pending`);
+export function fetchOngoingMissions(sn, signal) {
+  return readMission("/missions/" + sn + "/ongoing", signal);
+}
 
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
-};
-
-export const fetchOngoingMissions = async (sn) => {
-  try {
-    const response = await baseInstance.get(`/missions/${sn}/ongoing`);
-
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
-};
-
-export const fetchMissionHistory = async (sn, year, month, status) => {
-  try {
-    let response;
-    if (status === 0) {
-      response = await baseInstance.get(`/missions/${sn}/history?year=${year}&month=${month}`);
-    } else if (status === 1) {
-      response = await baseInstance.get(`/missions/${sn}/history?year=${year}&month=${month}&status=4`);
-    } else if (status === 2) {
-      response = await baseInstance.get(`/missions/${sn}/history?year=${year}&month=${month}&status=5`);
-    }
-
-    return response.data.response;
-  } catch (error) {
-    throw error;
-  }
-};
+export function fetchMissionHistory(sn, year, month, status, signal) {
+  const filter = status === 1 ? 4 : status === 2 ? 5 : undefined;
+  return readMission("/missions/" + sn + "/history", signal, { year, month, status: filter });
+}
 
 export const createMissionRequest = async (data) => {
   try {
@@ -67,12 +37,10 @@ export const createMissionRequest = async (data) => {
   }
 };
 
-export const acceptMissionRequest = async (data) => {
-  try {
-    const response = await baseInstance.put(`/missions`, data);
-
-    return response.data.response;
-  } catch (error) {
-    throw error;
+export async function acceptMissionRequest(request) {
+  const { data } = await baseInstance.put("/missions", request);
+  if (data?.success !== true || String(data.response?.id) !== String(request.id)) {
+    throw new Error("미션 처리 결과를 확인할 수 없습니다.");
   }
-};
+  return data.response;
+}

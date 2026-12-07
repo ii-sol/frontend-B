@@ -1,42 +1,34 @@
-import React, { useEffect } from "react";
+import React, { useCallback } from "react";
 import tw from "twin.macro";
 import { styled } from "styled-components";
 import * as S from "../../styles/GlobalStyles";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector } from "react-redux";
 import { fetchMissionHistory } from "../../services/mission";
-import { setHistoryData } from "../../store/reducers/Mission/mission";
+import { useOutletContext } from "react-router-dom";
+import { useResource } from "../../utils/useResource";
 import { PuffLoader } from "react-spinners";
 
 import MissionCard from "./MissionCard";
 
-import MissionImage from "~/assets/img/common/happySol.svg";
 import EmptyImage from "~/assets/img/common/empty.svg";
 
 const MissionHistoryListItem = () => {
-  const dispatch = useDispatch();
-  const data = useSelector((state) => state.mission.historyData);
-  const loading = useSelector((state) => state.mission.loading);
   const { year, month, status } = useSelector((state) => state.history);
-
-  const sn = useSelector((state) => state.user.selectedChildSn);
-
-  useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        const responseData = await fetchMissionHistory(sn, year, month, status);
-        dispatch(setHistoryData(responseData));
-      } catch (error) {
-        console.error("Error fetching mission history:", error);
-      }
-    };
-
-    fetchHistory();
-  }, [dispatch, year, month, status, sn]);
+  const parentSn = useSelector((state) => state.user.userInfo?.sn);
+  const child = useOutletContext();
+  const childId = child.id;
+  const load = useCallback((signal) => fetchMissionHistory(childId, year, month, status, signal), [childId, year, month, status]);
+  const resource = useResource(JSON.stringify([parentSn, childId, year, month, status]), load);
+  const data = (resource.data || []).filter((item) =>
+    String(item.childSn) === childId && String(item.parentsSn) === String(parentSn)
+  );
 
   return (
     <Container>
       <List>
-        {loading ? (
+        {resource.status === "error" ? (
+          <div role="alert"><p>미션 내역을 불러오지 못했어요.</p><button type="button" onClick={resource.refresh}>다시 시도</button></div>
+        ) : resource.status === "loading" ? (
           <LoadingState>
             <PuffLoader color="#4056c1" />
           </LoadingState>
@@ -54,7 +46,7 @@ const MissionHistoryListItem = () => {
                     key={item.id}
                     status={item.status}
                     mission={item.content}
-                    allowance={item.allowance}
+                    allowance={item.price}
                   />
                 ))}
               </S.CardContainer>

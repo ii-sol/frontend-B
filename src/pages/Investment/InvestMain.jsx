@@ -1,143 +1,83 @@
-import React, { useEffect, useState } from "react";
-import Header from "../../components/Investment/Header";
-import Account from "../../components/common/Account";
-import { styled } from "styled-components";
-import PortfolioDonut from "../../components/Investment/PortfolioDonut";
-import PortfolioList from "../../components/Investment/PortfolioList";
-import * as S from "../../styles/GlobalStyles";
-import tw from "twin.macro";
-import RequestCard from "../../components/Investment/RequestCard";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
+import { lazy, Suspense, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchPortfolio } from "../../store/reducers/Invest/portfolio";
-import {
-  fetchInvestAccount,
-  setAccountType,
-} from "../../store/reducers/Account/account";
-import { fetchLeftProposal } from "../../services/invest";
-import { useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { simulationError } from "../../services/simulation";
+import { setActiveChild } from "../../store/reducers/Auth/user";
+import AccountPanel from "./simulation/AccountPanel";
+import { useLinkedChildren } from "../../utils/useLinkedChildren";
+import "./simulation/simulation.css";
 
-const InvestMain = () => {
-  const navigate = useNavigate();
+const MarketPanel = lazy(() => import("./simulation/MarketPanel"));
+
+const views = [
+  ["account", "자녀 계좌"],
+  ["market", "시장 탐색"],
+  ["activity", "활동 내역"],
+];
+
+function InvestWorkspace({ viewerId }) {
   const dispatch = useDispatch();
-  const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
-  const accountType = useSelector((state) => state.account.accountType);
-  const [isDonut, setIsDonut] = useState(true);
-  const [data, setData] = useState([]);
+  const [params, setParams] = useSearchParams();
+  const selectedId = useSelector((state) => state.user.selectedChildSn);
+  const family = useLinkedChildren(viewerId);
+  const keys = useRef(new Map());
+  const children = family.data || [];
+  const child = children.find(({ id }) => id === String(selectedId));
+  const view = views.some(([id]) => id === params.get("view")) ? params.get("view") : "account";
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-  const toggleShow = () => {
-    setIsDonut(!isDonut);
-  };
-
-  useEffect(() => {
-    dispatch(fetchPortfolio({ csn: selectedChildSn }));
-  }, []);
-
-  useEffect(() => {
-    dispatch(setAccountType(2));
-    console.log("fetchInvestAccount", selectedChildSn);
-    dispatch(fetchInvestAccount({ csn: selectedChildSn }));
-  }, [accountType]);
-
-  const sliderSettings = {
-    dots: false,
-    infinite: false,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    arrows: true,
-  };
-
-  useEffect(() => {
-    const fetchData = async (csn) => {
-      try {
-        const data = await fetchLeftProposal(csn);
-        console.log(data);
-        setData(data.response);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-
-    fetchData(selectedChildSn);
-  }, []);
-
-  console.log(data);
+  function pickChild(event) {
+    const next = children.find(({ id }) => id === event.target.value);
+    dispatch(setActiveChild(next));
+  }
 
   return (
-    <S.Container>
-      <Header />
-      <CenterWrapper>
-        {data.length !== 0 ? (
-          <Slider {...sliderSettings}>
-            {data.map((d) => (
-              <RequestCard data={d} key={d.proposeId} />
-            ))}
-          </Slider>
-        ) : (
-          <></>
-        )}
-
-        <Page>
-          <Account />
-          <Menu>
-            <S.HistoryLink onClick={() => navigate("/invest/tradehistory")}>
-              투자 내역 &gt;
-            </S.HistoryLink>
-          </Menu>
-          {isDonut ? (
-            <PortfolioDonut toggleShow={toggleShow} />
-          ) : (
-            <PortfolioList toggleShow={toggleShow} />
-          )}
-        </Page>
-      </CenterWrapper>
-    </S.Container>
+    <main className="paper-workspace" lang="ko">
+      <header className="paper-header">
+        <div><Link to="/" className="paper-brand">iSOL</Link><h1>모의투자 관리</h1></div>
+        <span className="paper-mode">보호자 · 모의투자</span>
+      </header>
+      <nav className="paper-nav" aria-label="모의투자 메뉴">
+        {views.map(([id, label]) => (
+          <button type="button" key={id} aria-current={view === id ? "page" : undefined} onClick={() => {
+            const next = new URLSearchParams(params);
+            next.set("view", id);
+            setParams(next);
+          }}>{label}</button>
+        ))}
+      </nav>
+      {view === "market" ? (
+        <Suspense fallback={<p className="paper-card paper-muted" role="status">시장 탐색을 여는 중…</p>}>
+          <MarketPanel instrumentId={params.get("instrument")} onSelect={(id) => {
+            const next = new URLSearchParams(params);
+            next.set("instrument", id);
+            setParams(next);
+          }} />
+        </Suspense>
+      ) : (
+        <>
+          <section className="paper-card paper-child-picker">
+            <label htmlFor="paper-child">조회 자녀</label>
+            <select id="paper-child" value={child?.id ?? ""} onChange={pickChild} disabled={!children.length}>
+              <option value="">자녀 선택</option>
+              {children.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인하는 중…</p>}
+            {family.status === "ready" && !children.length && <p className="paper-muted">연결된 자녀가 없습니다. <Link className="paper-inline-link" to="/mypage">가족 연결 확인</Link></p>}
+            {family.status === "ready" && children.length > 0 && !child && <p className="paper-muted">모의 계좌를 확인할 자녀를 선택해 주세요.</p>}
+            {family.status === "error" && <div className="paper-inline-state" role="alert">
+              <p>{simulationError(family.error, "연결된 자녀를 확인하지 못했습니다.")}</p>
+              <button className="paper-small-button" type="button" onClick={family.refresh}>다시 시도</button>
+            </div>}
+          </section>
+          {child && <AccountPanel key={child.id} child={child} view={view} approvalKeys={keys.current} />}
+        </>
+      )}
+    </main>
   );
-};
+}
 
-export default InvestMain;
-
-const CenterWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  .slick-prev:before,
-  .slick-next:before {
-    font-family: "slick";
-    font-size: 20px;
-    line-height: 1;
-
-    opacity: 0.75;
-    color: #97b2dd;
-
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  .slick-prev.slick-disabled:before,
-  .slick-next.slick-disabled:before {
-    opacity: 0.2;
-  }
-`;
-
-const Page = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  align-items: center;
-`;
-
-const Menu = styled.div`
-  ${tw`
-  items-center
-  `}
-
-  margin-left:auto;
-`;
+export default function InvestMain() {
+  const viewer = useSelector((state) => state.user.userInfo?.sn);
+  if (!viewer) return <p className="paper-card">보호자 정보를 확인할 수 없습니다. <Link className="paper-inline-link" to="/login">로그인</Link></p>;
+  return <InvestWorkspace key={String(viewer)} viewerId={String(viewer)} />;
+}

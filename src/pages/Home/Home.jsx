@@ -1,371 +1,170 @@
-import React, { useEffect, useState } from "react";
-import Account from "../../components/common/Account";
-import styled from "styled-components";
-import invest from "../../assets/img/Home/invest.svg";
-import allowance from "../../assets/img/Home/allowance.svg";
-import mission from "../../assets/img/Home/mission.svg";
-import loan from "../../assets/img/Home/loan.svg";
-import noti from "../../assets/img/Home/alert.svg";
-import mypage from "../../assets/img/Home/mypage.svg";
-import one from "../../assets/img/Home/one.svg";
-import two from "../../assets/img/Home/two.svg";
-import three from "../../assets/img/Home/three.svg";
-import { useNavigate } from "react-router-dom";
-import * as S from "../../styles/GlobalStyles";
-
-import isLogin from "../../utils/isLogin";
+import { useCallback, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchUserInfo } from "../../services/user";
-
-import Profile1 from "~/assets/img/common/character/character_sol.svg";
-import Profile2 from "~/assets/img/common/character/character_moli.svg";
-import Profile3 from "~/assets/img/common/character/character_rino.svg";
-import Profile4 from "~/assets/img/common/character/character_shoo.svg";
-import Profile5 from "~/assets/img/common/character/character_doremi.svg";
-import Profile6 from "~/assets/img/common/character/character_lulu.svg";
-import Profile7 from "~/assets/img/common/character/character_pli.svg";
-import Profile8 from "~/assets/img/common/character/character_lay.svg";
 import {
-  fetchFamilyInfo,
-  setSelectedChildName,
-  setSelectedChildSn,
-} from "../../store/reducers/Auth/user";
-import { fetchChildInfo } from "../../services/home";
-import { normalizeNumber } from "../../utils/normalizeNumber";
-import {
-  fetchMyAccount,
-  setAccountType,
-} from "../../store/reducers/Account/account";
+  LuArrowRight, LuBell, LuCalendarDays, LuChevronRight, LuClipboardList,
+  LuCoins, LuGift, LuLineChart, LuSettings, LuTarget,
+} from "react-icons/lu";
+import Account from "../../components/common/Account";
+import profiles from "../../assets/data/profileImages";
+import { fetchChildManagementInfo } from "../../services/user";
+import { fetchMyAccount, setAccountType } from "../../store/reducers/Account/account";
+import { setActiveChild } from "../../store/reducers/Auth/user";
+import isLogin from "../../utils/isLogin";
+import { useLinkedChildren } from "../../utils/useLinkedChildren";
+import { useResource } from "../../utils/useResource";
+import "./ParentHome.css";
 
-const Home = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const isLoggedIn = isLogin();
-  const accountType = useSelector((state) => state.account.accountType);
-  const [userInfo, setUserInfo] = useState(null);
-  const [errorMessage, setErrorMessage] = useState(""); // State for error message
-  let familyInfo;
-  if (isLoggedIn) {
-    familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
-  }
-  console.log(familyInfo, "familyInfo");
-  const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
-  const selectedChildName = useSelector(
-    (state) => state.user.selectedChildName
+const sections = [
+  { href: "/allowance", title: "용돈 관리", detail: "요청과 지급", icon: LuGift },
+  { href: "/mission", title: "미션 관리", detail: "요청과 완료", icon: LuClipboardList },
+  { href: "/loan/main", title: "대출 관리", detail: "지급과 상환", icon: LuCoins },
+  { href: "/invest", title: "모의투자", detail: "주문과 보유 종목", icon: LuLineChart },
+  { href: "/activity/calendar", title: "돈 캘린더", detail: "날짜별 기록", icon: LuCalendarDays },
+  { href: "/education/goals", title: "공유 저축 목표", detail: "목표 진행률", icon: LuTarget },
+];
+
+const number = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 2 });
+
+function policyValue(amount, unit) {
+  return amount == null || !Number.isFinite(Number(amount)) ? "—" : number.format(amount) + unit;
+}
+
+function FamilyPicker({ family, children, child, onSelect }) {
+  return (
+    <section className="paper-card parent-home-family" aria-labelledby="parent-home-family-title">
+      <div className="paper-between">
+        <h2 id="parent-home-family-title">조회 자녀</h2>
+        <Link className="paper-inline-link parent-home-text-action" to="/mypage">가족 관리</Link>
+      </div>
+      {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인 중이에요.</p>}
+      {family.status === "error" && <div className="paper-inline-state" role="alert">
+        <p>연결된 자녀를 불러오지 못했어요.</p>
+        <button className="paper-small-button" type="button" onClick={family.refresh}>다시 시도</button>
+      </div>}
+      {family.status === "ready" && children.length === 0 && <p className="paper-muted">연결된 자녀가 없어요.</p>}
+      {children.length > 0 && (
+        <ul className="parent-home-children">
+          {children.map((member) => (
+            <li key={member.id}>
+              <button type="button" aria-pressed={child?.id === member.id} onClick={() => onSelect(member)}>
+                <img src={(profiles.find(({ id }) => String(id) === String(member.profileId)) || profiles[0]).src}
+                  width="32" height="32" alt="" />
+                <span>{member.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
+}
 
-  const profiles = [
-    { id: 1, src: Profile1 },
-    { id: 2, src: Profile2 },
-    { id: 3, src: Profile3 },
-    { id: 4, src: Profile4 },
-    { id: 5, src: Profile5 },
-    { id: 6, src: Profile6 },
-    { id: 7, src: Profile7 },
-    { id: 8, src: Profile8 },
-  ];
+function FeatureLinks({ child, signedIn }) {
+  const title = child ? child.name + "의 관리 메뉴" : signedIn ? "자녀 관리 메뉴" : "보호자 서비스";
+  return (
+    <section className="parent-home-features" aria-labelledby="parent-home-features-title">
+      <h2 id="parent-home-features-title">{title}</h2>
+      <ul className="parent-home-feature-list">
+        {sections.map(({ href, title: label, detail, icon: Icon }, index) => (
+          <li key={href}>
+            <Link to={href} aria-label={label} aria-describedby={"parent-feature-description-" + index}>
+              <span className="parent-home-feature-icon" aria-hidden="true"><Icon /></span>
+              <span className="parent-home-feature-copy"><strong>{label}</strong><span id={"parent-feature-description-" + index}>{detail}</span></span>
+              <LuChevronRight className="parent-home-feature-arrow" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-  const getProfileSrc = (profileId) => {
-    const profile = profiles.find((p) => p.id === profileId);
-    return profile ? profile.src : null;
-  };
-  console.log(userInfo);
+function ChildPolicy({ child, resource }) {
+  const policy = resource.data;
+  return (
+    <section className="paper-card parent-home-policy" aria-labelledby="parent-home-policy-title">
+      <div className="paper-between">
+        <h2 id="parent-home-policy-title">관리 조건</h2>
+        <Link className="paper-inline-link parent-home-text-action" to={"/mypage/child/" + child.id}>설정 보기</Link>
+      </div>
+      {resource.status === "loading" && !policy && <p className="paper-muted" role="status">관리 조건을 확인 중이에요.</p>}
+      {resource.status === "error" && <div className="paper-inline-state" role="alert">
+        <p>관리 조건을 불러오지 못했어요.</p>
+        <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>
+      </div>}
+      {policy && <dl className="parent-home-policy-values">
+        <div><dt>기준 금리</dt><dd>{policyValue(policy.baseRate, "%")}</dd></div>
+        <div><dt>신청당 대출 상한액</dt><dd>{policyValue(policy.loanLimit, "만원")}</dd></div>
+        <div><dt>모의 주문당 상한액</dt><dd>{policyValue(policy.investLimit, "만원")}</dd></div>
+      </dl>}
+    </section>
+  );
+}
+
+export default function Home() {
+  const dispatch = useDispatch();
+  const signedIn = isLogin();
+  const viewer = useSelector((state) => state.user.userInfo?.sn);
+  const selected = useSelector((state) => state.user.selectedChildSn);
+  const family = useLinkedChildren(signedIn ? viewer : null);
+  const children = family.data || [];
+  const child = children.find((member) => member.id === String(selected));
+  const childId = child?.id;
+  const loadChild = useCallback((signal) => fetchChildManagementInfo(childId, signal), [childId]);
+  const details = useResource(child ? String(viewer) + ":" + childId : null, loadChild);
+  const accountRequest = useRef(null);
+
+  const loadAccount = useCallback(() => {
+    accountRequest.current?.abort();
+    accountRequest.current = dispatch(fetchMyAccount());
+  }, [dispatch]);
+
   useEffect(() => {
-    const getChildInfo = async () => {
-      const data = await fetchChildInfo(selectedChildSn);
-      setUserInfo(data.response);
-    };
-
-    if (familyInfo?.length != 0 && selectedChildSn && isLoggedIn) {
-      getChildInfo();
-    }
-  }, [selectedChildSn, isLoggedIn]);
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      dispatch(setAccountType(1));
-      dispatch(fetchMyAccount());
-    } else {
-      dispatch(setAccountType(0));
-    }
-  }, [isLoggedIn, accountType]);
-
-  useEffect(() => {
-    if (isLoggedIn) {
-      dispatch(fetchFamilyInfo());
-    }
-  }, []);
-
-  const handleNavigation = (path) => {
-    if (selectedChildSn) {
-      navigate(path);
-    } else {
-      setErrorMessage("아이를 선택해주세요!"); // Set error message
-    }
-  };
-
-  const handleRestrictedNavigation = () => {
-    alert("연결된 아이가 없으므로 이용 불가능합니다");
-  };
+    dispatch(setAccountType(signedIn ? 1 : 0));
+    if (!signedIn || !viewer) return;
+    loadAccount();
+    return () => accountRequest.current?.abort();
+  }, [dispatch, signedIn, viewer, loadAccount]);
 
   return (
-    <S.Container>
-      <Wrapper>
-        {selectedChildSn && familyInfo?.length != 0 && isLoggedIn ? (
-          <>
-            <div
-              style={{ color: "#404040", fontSize: "25px", fontWeight: "700" }}
-            >
-              {selectedChildName} 아이 <br />
-              관리하기
-            </div>
-            <S.RowDiv style={{ gap: "20px" }}>
-              <img
-                src={mypage}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/mypage")}
-              />
-              <img
-                src={noti}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/notification")}
-              />
-            </S.RowDiv>
-          </>
-        ) : selectedChildSn && isLoggedIn ? (
-          <>
-            <div
-              style={{ color: "#404040", fontSize: "25px", fontWeight: "700" }}
-            >
-              연결된 아이가
-              <br />
-              없습니다.
-            </div>
-            <S.RowDiv style={{ gap: "20px" }}>
-              <img
-                src={mypage}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/mypage")}
-              />
-              <img
-                src={noti}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/notification")}
-              />
-            </S.RowDiv>
-          </>
-        ) : isLoggedIn ? (
-          <>
-            <div
-              style={{ color: "#404040", fontSize: "25px", fontWeight: "700" }}
-            >
-              아이를 <br />
-              선택해주세요!
-            </div>
-            <S.RowDiv style={{ gap: "20px" }}>
-              <img
-                src={mypage}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/mypage")}
-              />
-              <img
-                src={noti}
-                style={{ width: "42px" }}
-                onClick={() => navigate("/notification")}
-              />
-            </S.RowDiv>
-          </>
-        ) : (
-          <div></div>
-        )}
-      </Wrapper>
-      {isLoggedIn ? (
-        <ChildWrapper>
-          {familyInfo.map((family) => (
-            <ChildDiv
-              key={family.sn}
-              onClick={() => {
-                dispatch(setSelectedChildName(family.name));
-                dispatch(setSelectedChildSn(family.sn));
-                setErrorMessage(""); // Clear error message when a child is selected
-              }}
-              $isClicked={selectedChildSn === family.sn}
-            >
-              <ChildImg src={getProfileSrc(family.profileId)} />
-            </ChildDiv>
-          ))}
-        </ChildWrapper>
+    <main className="paper-workspace parent-home" lang="ko">
+      <header className="parent-home-header">
+        <div>
+          <Link to="/" className="paper-brand" aria-label="iSOL 홈">iSOL</Link>
+          <h1>보호자 홈</h1>
+        </div>
+        {signedIn && <nav aria-label="보호자 설정" className="parent-home-tools">
+          <Link to="/notification"><LuBell aria-hidden="true" /><span>알림</span></Link>
+          <Link to="/mypage"><LuSettings aria-hidden="true" /><span>마이페이지</span></Link>
+        </nav>}
+      </header>
+      {signedIn ? (
+        <>
+          <div className="parent-home-overview">
+            <FamilyPicker family={family} children={children} child={child} onSelect={(member) => dispatch(setActiveChild(member))} />
+            <Account onRetry={loadAccount} />
+          </div>
+          <div className={"parent-home-content" + (child ? " has-policy" : "")}>
+            <FeatureLinks child={child} signedIn />
+            {child && <ChildPolicy child={child} resource={details} />}
+          </div>
+        </>
       ) : (
-        <></>
+        <>
+          <section className="parent-home-welcome" aria-labelledby="parent-home-welcome-title">
+            <div>
+              <h2 id="parent-home-welcome-title">아이의 금융 생활 함께 보기</h2>
+              <p>용돈을 보내고 모의투자와 저축 목표를 확인해요.</p>
+            </div>
+            <div className="parent-home-actions">
+              <Link className="parent-home-primary" to="/login">로그인 <LuArrowRight aria-hidden="true" /></Link>
+              <Link className="parent-home-secondary" to="/signup">회원가입</Link>
+            </div>
+          </section>
+          <FeatureLinks signedIn={false} />
+        </>
       )}
-      {errorMessage && <ErrorDiv>{errorMessage}</ErrorDiv>}{" "}
-      {/* Display error message */}
-      <S.CenterDiv>
-        <Account />
-      </S.CenterDiv>
-      <RowDiv $isFirst>
-        <Btn
-          $width={1}
-          onClick={() =>
-            familyInfo?.length != 0
-              ? handleNavigation("/invest")
-              : handleRestrictedNavigation()
-          }
-        >
-          투자관리
-          <Img src={invest} $right={10} $imgwidth={140} />
-        </Btn>
-        <Btn
-          $width={2}
-          onClick={() =>
-            familyInfo?.length != 0
-              ? handleNavigation("/allowance")
-              : handleRestrictedNavigation()
-          }
-        >
-          용돈
-          <br />
-          관리
-          <Img src={allowance} $bottom={10} $right={0} $imgwidth={80} />
-        </Btn>
-      </RowDiv>
-      <RowDiv>
-        <Btn
-          $width={2}
-          onClick={() =>
-            familyInfo?.length != 0
-              ? handleNavigation("/mission")
-              : handleRestrictedNavigation()
-          }
-        >
-          미션
-          <br />
-          관리
-          <Img src={mission} $bottom={10} $right={5} $imgwidth={90} />
-        </Btn>
-        <Btn
-          $width={1}
-          onClick={() =>
-            familyInfo?.length != 0
-              ? handleNavigation("/loan/main")
-              : handleRestrictedNavigation()
-          }
-        >
-          대출관리
-          <Img src={loan} $bottom={10} $right={10} $imgwidth={90} />
-        </Btn>
-      </RowDiv>
-      {selectedChildSn && familyInfo?.length != 0 && isLoggedIn ? (
-        <ColumnDiv>
-          <BottomDiv>
-            <BImg src={one} />
-            <Div>
-              {selectedChildName}님의 금리는 <br />
-              {userInfo?.baseRate}%입니다.
-            </Div>
-          </BottomDiv>
-          <BottomDiv>
-            <BImg src={two} />
-            <Div>
-              {selectedChildName}님의 대출 상한선은 <br />
-              {normalizeNumber(userInfo?.loanLimit)}만원입니다.
-            </Div>
-          </BottomDiv>
-          <BottomDiv $isLast>
-            <BImg src={three} />
-            <Div>
-              {selectedChildName}님의 투자 상한선은
-              <br />
-              {normalizeNumber(userInfo?.investLimit)}만원입니다.
-            </Div>
-          </BottomDiv>
-        </ColumnDiv>
-      ) : (
-        <></>
-      )}
-    </S.Container>
+    </main>
   );
-};
-
-export default Home;
-
-const ChildWrapper = styled.div`
-  display: flex;
-  justify-content: flex-start;
-  gap: calc((100vw - 360px) / 4);
-  padding-bottom: 30px;
-`;
-
-const ChildDiv = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  opacity: ${(props) => (props.$isClicked ? 1 : 0.3)};
-  transition: box-shadow 0.3s ease-in-out, opacity 0.3s ease-in-out;
-`;
-
-const ChildImg = styled.img`
-  width: 60px;
-`;
-
-const Wrapper = styled.div`
-  display: flex;
-  justify-content: space-between;
-  padding: 30px 0px;
-`;
-
-const Btn = styled.div`
-  position: relative;
-  width: ${(props) =>
-    props.$width === 1 ? "calc(57vw - 20px)" : "calc(43vw - 20px)"};
-  height: 155px;
-  border-radius: 15px;
-  background: #ffffff;
-  box-shadow: 0px 0px 5px 0px #c8ddff;
-  margin-top: 20px;
-  padding: 15px;
-  font-size: 22px;
-`;
-
-const RowDiv = styled.div`
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  gap: 20px;
-  margin-top: ${(props) => (props.$isFirst ? "20px" : "0px")};
-`;
-
-const Img = styled.img`
-  position: absolute;
-  bottom: ${(props) => (props.$bottom ? `${props.$bottom}px` : "0")};
-  right: ${(props) => (props.$right ? `${props.$right}px` : "0")};
-  width: ${(props) => props.$imgwidth}px;
-`;
-
-const ColumnDiv = styled.div`
-  margin-top: 20px;
-`;
-
-const BottomDiv = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 20px;
-  border-bottom: ${(props) => (props.$isLast ? "none" : "1px solid #B0B0B0")};
-`;
-
-const BImg = styled.img`
-  width: 55px;
-`;
-
-const Div = styled.div`
-  margin-left: 20px;
-  font-size: 20px;
-  font-weight: 600;
-`;
-
-const ErrorDiv = styled.div`
-  color: red;
-  font-size: 16px;
-  text-align: center;
-  margin-top: 10px;
-`;
+}

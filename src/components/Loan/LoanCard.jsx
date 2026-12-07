@@ -1,11 +1,10 @@
 import React from "react";
 import { styled } from "styled-components";
 import tw from "twin.macro";
-import loanIcon from "~/assets/img/Loan/loan.svg";
 
 import CharacterImg from "~/assets/img/common/shyShoo.svg";
 
-const LoanCard = ({ amount, period, totalAmount, title, onClick }) => {
+const LoanCard = ({ amount, period, title, onClick }) => {
   const formatAmount = (amount) => {
     return amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   };
@@ -21,7 +20,7 @@ const LoanCard = ({ amount, period, totalAmount, title, onClick }) => {
         <span tw="text-lg font-bold mt-1">{formatAmount(amount)}원</span>
         <p tw="text-xs text-gray-500 mt-2">{period}</p>
         <p tw="text-sm text-gray-500 mt-1">
-          빌린 금액 : {formatAmount(totalAmount)}원
+          신청 승인
         </p>
         <img src={CharacterImg} alt="Loan Icon" tw="ml-auto mt-6 w-20 h-20" />
       </Card>

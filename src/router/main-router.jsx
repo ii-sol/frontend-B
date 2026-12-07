@@ -1,6 +1,7 @@
 import * as React from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import MainLayout from "../pages/layout/MainLayout";
+import RouteError from "../pages/layout/RouteError";
 
 //pages
 import Home from "../pages/Home/Home";
@@ -20,6 +21,8 @@ import AllowanceManagement from "../pages/Allowance/Management.jsx";
 import AllowanceRegistration from "../pages/Allowance/Registration.jsx";
 import AllowanceHistory from "../pages/Allowance/History.jsx";
 import AllowanceUpdate from "../pages/Allowance/Update.jsx";
+import AllowanceRequest from "../pages/Allowance/AllowanceRequest";
+import AllowanceOccurrences from "../pages/Allowance/AllowanceOccurrences";
 
 import Mission from "../pages/Mission/Mission.jsx";
 import CreateMission from "../pages/Mission/CreateMission.jsx";
@@ -38,18 +41,21 @@ import Send from "../pages/Account/Send.jsx";
 import SendMoneyComplete from "../pages/Account/SendComplete.jsx";
 import CreditScoreInfo from "../pages/Loan/Credit.jsx";
 
-import InvestMain from "../pages/Investment/InvestMain";
-import InvestHistory from "../pages/Investment/InvestHistory";
-import SuggestionDetail from "../pages/Investment/SuggestionDetail";
-import TradeHistory from "../pages/Investment/TradeHistory";
-import StockList from "../pages/Investment/StockList";
-import AvailableInvest from "../pages/Investment/AvailableInvest";
 import PrivateRoute from "../utils/PrivateRoute";
-import InvestAccountHistory from "../pages/Investment/InvestAccountHistory";
+import ChildScope from "./ChildScope";
+import SharedGoals from "../pages/Education/SharedGoals";
+
+const InvestMain = React.lazy(() => import("../pages/Investment/InvestMain"));
+const InvestHistory = React.lazy(() => import("../pages/Investment/InvestHistory"));
+const SuggestionDetail = React.lazy(() => import("../pages/Investment/SuggestionDetail"));
+const TradeHistory = React.lazy(() => import("../pages/Investment/TradeHistory"));
+const InvestAccountHistory = React.lazy(() => import("../pages/Investment/InvestAccountHistory"));
+const MoneyCalendar = React.lazy(() => import("../pages/Activity/MoneyCalendar"));
 
 const MainRouter = createBrowserRouter([
   {
     path: "/",
+    errorElement: <RouteError />,
     element: <MainLayout />,
     children: [
       { path: "", element: <Home /> },
@@ -59,6 +65,7 @@ const MainRouter = createBrowserRouter([
   },
   {
     path: "/",
+    errorElement: <RouteError />,
     element: (
       <PrivateRoute>
         <MainLayout />
@@ -66,6 +73,13 @@ const MainRouter = createBrowserRouter([
     ),
     children: [
       { path: "notification", element: <Notification /> },
+      {
+        element: <ChildScope switchable />,
+        children: [
+          { path: "activity/calendar", element: <MoneyCalendar /> },
+          { path: "education/goals", element: <SharedGoals /> },
+        ],
+      },
       {
         path: "mypage",
         children: [
@@ -79,15 +93,20 @@ const MainRouter = createBrowserRouter([
       },
       {
         path: "allowance",
+        element: <ChildScope />,
         children: [
           { path: "", element: <AllowanceManagement /> },
           { path: "registration", element: <AllowanceRegistration /> },
           { path: "update", element: <AllowanceUpdate /> },
+          { path: "update/:id", element: <AllowanceUpdate /> },
           { path: "history", element: <AllowanceHistory /> },
+          { path: "requests/:id", element: <AllowanceRequest /> },
+          { path: "plans/:planId/occurrences", element: <AllowanceOccurrences /> },
         ],
       },
       {
         path: "mission",
+        element: <ChildScope />,
         children: [
           { path: "", element: <Mission /> },
           { path: "history", element: <MissionHistory /> },
@@ -126,22 +145,32 @@ const MainRouter = createBrowserRouter([
             path: "complete",
             element: <SendMoneyComplete />,
           },
+          {
+            path: "complete/:id",
+            element: <SendMoneyComplete />,
+          },
         ],
       },
       {
         path: "invest",
         children: [
           { path: "", element: <InvestMain /> },
-          { path: "start", element: <AvailableInvest /> },
-          { path: "stocklist", element: <StockList /> },
-          { path: "history", element: <InvestHistory /> },
+          { path: "start", element: <Navigate to="/invest?view=market" replace /> },
+          { path: "stocklist", element: <Navigate to="/invest?view=market" replace /> },
+          {
+            element: <ChildScope />,
+            children: [
+              { path: "history", element: <InvestHistory /> },
+              { path: "tradehistory", element: <TradeHistory /> },
+              { path: "investhistory", element: <InvestAccountHistory /> },
+            ],
+          },
           { path: "history/:id", element: <SuggestionDetail /> },
-          { path: "tradehistory", element: <TradeHistory /> },
-          { path: "investhistory", element: <InvestAccountHistory /> },
         ],
       },
       {
         path: "/loan",
+        element: <ChildScope />,
         children: [
           { path: "main", element: <Main /> },
           { path: "history", element: <LoanHistory /> },
@@ -152,6 +181,6 @@ const MainRouter = createBrowserRouter([
       },
     ],
   },
-]);
+], { basename: import.meta.env.BASE_URL });
 
 export default MainRouter;

@@ -3,6 +3,7 @@ import {
   fetchMyAccount as reqFetchMyAccount,
   fetchInvestAccount as reqFetchInvestAccount,
 } from "../../../services/account";
+import { logout } from "../Auth/user";
 
 const initialState = {
   accountNum1: null,
@@ -14,22 +15,19 @@ const initialState = {
   receiverAccountNum: null,
   amounts: null,
   status: 1,
+  accountStatus: "idle",
+  requestId: null,
 };
 
 export const fetchMyAccount = createAsyncThunk(
   "account/fetchMyAccount",
-  async (data, thunkAPI) => {
-    const response = await reqFetchMyAccount();
-    console.log("response", response);
-    return response;
-  }
+  async (_, { signal }) => reqFetchMyAccount(signal),
 );
 
 export const fetchInvestAccount = createAsyncThunk(
   "account/fetchInvestAccount",
   async ({ csn }, thunkAPI) => {
     const response = await reqFetchInvestAccount(csn);
-    console.log("gd", response);
     return response;
   }
 );
@@ -54,19 +52,29 @@ const accountSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchMyAccount.fulfilled, (state, action) => {
-        console.log(action.payload);
+        if (state.requestId !== action.meta.requestId) return;
+        state.accountStatus = "ready";
         state.accountNum1 = action.payload.response.accountNum;
         state.balance1 = action.payload.response.balance;
       })
-      .addCase(fetchMyAccount.pending, (state) => {})
-      .addCase(fetchMyAccount.rejected, (state) => {})
+      .addCase(fetchMyAccount.pending, (state, action) => {
+        state.requestId = action.meta.requestId;
+        state.accountStatus = "loading";
+        state.accountNum1 = null;
+        state.balance1 = null;
+      })
+      .addCase(fetchMyAccount.rejected, (state, action) => {
+        if (state.requestId === action.meta.requestId) state.accountStatus = action.meta.aborted ? "idle" : "error";
+      })
       .addCase(fetchInvestAccount.fulfilled, (state, action) => {
-        console.log(action.payload);
-        state.accountNum2 = action.payload.response.accountNum;
-        state.balance2 = action.payload.response.balance;
+        if (action.payload?.response) {
+          state.accountNum2 = action.payload.response.accountNum;
+          state.balance2 = action.payload.response.balance;
+        }
       })
       .addCase(fetchInvestAccount.pending, (state) => {})
-      .addCase(fetchInvestAccount.rejected, (state) => {});
+      .addCase(fetchInvestAccount.rejected, (state) => {})
+      .addCase(logout, () => initialState);
   },
 });
 

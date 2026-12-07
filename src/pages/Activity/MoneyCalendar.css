@@ -1,0 +1,19 @@
+.parent-calendar-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.parent-calendar-totals { margin: 0; grid-template-columns: repeat(auto-fit, minmax(106px, 1fr)); }
+.parent-calendar-totals > div { border: 1px solid var(--paper-line); }
+.parent-calendar-month { flex-wrap: wrap; margin-bottom: 10px; }
+.parent-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 4px; margin: 12px 0; }
+.parent-calendar-day { min-height: 44px; border-radius: 9px; border: 1px solid var(--paper-line); display: flex; flex-direction: column; align-items: center; padding-top: 4px; gap: 2px; }
+.parent-calendar-day[aria-current="date"] { color: var(--paper-blue); font-weight: 700; }
+.parent-calendar-day[aria-pressed="true"] { background: var(--paper-light); border-color: var(--paper-blue); }
+.parent-calendar-marker { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--paper-blue); }
+
+@media (max-width: 760px) {
+  .parent-calendar-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.parent-calendar-filters { margin: 0; }
+.parent-calendar-marks { display: inline-flex; gap: 4px; }
+.parent-calendar-marker.is-planned { background: transparent; border: 1px solid var(--paper-blue); }
+.parent-calendar-planned { margin-top: 12px; border: 1px dashed #9ab3d4; border-radius: 8px; padding: 8px; }
+.parent-calendar-layout h3 { margin-top: 8px; font-size: 14px; font-weight: 700; }

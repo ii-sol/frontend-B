@@ -1,251 +1,147 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import { join, checkPhoneNum } from "../../services/user";
-
-import * as S from "../../styles/GlobalStyles";
-
-import ChatBubble from "~/components/Auth/ChatBubble";
-import Input from "~/components/Auth/Input";
+import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { checkPhoneNum, join } from "../../services/user";
 import Profile from "../../components/Auth/Profile";
+import "./AuthLogin.css";
 
-import CompleteImage from "~/assets/img/common/complete.svg";
+const steps = ["이름", "전화번호", "비밀번호", "생년월일", "프로필"];
+const initial = { name: "", phoneNum: "", accountInfo: "", birthDate: "", profileId: 0 };
 
-const Signup = () => {
+function mobileNumber(value) {
+  const digits = value.replace(/[^0-9]/g, "").slice(0, 11);
+  return [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
+}
+
+function dateToday() {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
+}
+
+export default function Signup() {
   const [step, setStep] = useState(0);
-  const [userData, setUserData] = useState({
-    name: "",
-    phoneNum: "",
-    accountInfo: "",
-    birthDate: "",
-    profileId: 0,
-  });
-  const [confirmAccountInfo, setConfirmAccountInfo] = useState("");
-  const [showconfirmAccountInfo, setShowconfirmAccountInfo] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [draft, setDraft] = useState(initial);
+  const [confirmation, setConfirmation] = useState("");
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState("");
+  const request = useRef(null);
+  const heading = useRef(null);
+  const complete = step === steps.length;
 
-  const navigate = useNavigate();
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => { heading.current?.focus(); }, [step]);
 
-  const handleChange = (e) => {
-    if (e.target.name === "confirmAccountInfo") {
-      setShowconfirmAccountInfo(true);
-      setConfirmAccountInfo(e.target.value);
-    } else {
-      setUserData({
-        ...userData,
-        [e.target.name]: e.target.value,
-      });
+  function update(name, value) {
+    setDraft((current) => ({ ...current, [name]: value }));
+    setIssue("");
+  }
+
+  function validate() {
+    if (step === 0 && !/^[가-힣]{2,5}$/.test(draft.name.trim())) return "이름은 한글 2~5글자로 입력해 주세요.";
+    if (step === 1 && !/^010-\d{4}-\d{4}$/.test(draft.phoneNum)) return "전화번호를 010-0000-0000 형식으로 입력해 주세요.";
+    if (step === 2 && !/^[0-9]{6}$/.test(draft.accountInfo)) return "숫자 6자리로 비밀번호를 정해 주세요.";
+    if (step === 2 && draft.accountInfo !== confirmation) return "입력한 비밀번호가 서로 달라요.";
+    if (step === 3 && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.birthDate) || draft.birthDate > dateToday())) {
+      return "생년월일을 확인해 주세요.";
     }
-  };
+    if (step === 4 && !draft.profileId) return "사용할 프로필을 선택해 주세요.";
+    return "";
+  }
 
-  const handleNext = async () => {
-    let error = "";
-    if (step === 0 && !isNameValid(userData.name)) {
-      error = "이름은 2~5글자 이내의 한글로 입력해주세요.";
-    } else if (step === 1) {
-      if (!isPhoneNumValid(userData.phoneNum)) {
-        error = "전화번호는 010-XXXX-XXXX 형식으로 입력해주세요.";
-      } else {
-        try {
-          await checkPhoneNum(userData.phoneNum);
-        } catch (err) {
-          error = "이미 가입된 전화번호입니다.";
+  async function submit(event) {
+    event.preventDefault();
+    if (request.current) return;
+    const invalid = validate();
+    if (invalid) {
+      setIssue(invalid);
+      return;
+    }
+    setIssue("");
+    if (step !== 1 && step !== 4) {
+      setStep(step + 1);
+      return;
+    }
+
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    try {
+      if (step === 1) {
+        if (!(await checkPhoneNum(draft.phoneNum, controller.signal))) {
+          if (!controller.signal.aborted) setIssue("이미 가입한 전화번호예요.");
+          return;
         }
+      } else await join({ ...draft, name: draft.name.trim() }, controller.signal);
+      if (!controller.signal.aborted) setStep(step + 1);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const status = error.response?.status;
+        setIssue(status === 409 && step === 1 ? "이미 가입한 전화번호예요."
+          : !status || status >= 500 ? "연결을 확인한 뒤 다시 시도해 주세요." : "가입 정보를 확인한 뒤 다시 시도해 주세요.");
       }
-    } else if (step === 2) {
-      if (!isPasswordValid(userData.accountInfo)) {
-        error = "비밀번호는 6자리 숫자로 입력해주세요.";
-      } else if (showconfirmAccountInfo && userData.accountInfo !== confirmAccountInfo) {
-        error = "비밀번호가 일치하지 않습니다.";
-      }
-    } else if (step === 3 && !isBirthDateValid(userData.birthDate)) {
-      error = "생년월일을 올바르게 입력해주세요.";
-    }
-
-    if (error) {
-      setErrorMessage(error);
-    } else {
-      setErrorMessage("");
-      if (step === 2 && !showconfirmAccountInfo) {
-        setShowconfirmAccountInfo(true);
-      } else {
-        setStep(step + 1);
+    } finally {
+      if (!controller.signal.aborted) {
+        request.current = null;
+        setPending(false);
       }
     }
-  };
-
-  const handleSubmit = async () => {
-    if (userData.profileId === 0) {
-      alert("프로필 이미지를 선택해주세요.");
-    } else {
-      try {
-        await join(userData);
-        setStep(5);
-      } catch (error) {
-        setErrorMessage(error);
-      }
-    }
-  };
-
-  const handleProfileSelect = (id) => {
-    setUserData({
-      ...userData,
-      profileId: id,
-    });
-  };
-
-  const handleLoginRedirect = () => {
-    navigate("/login");
-  };
-
-  const isNameValid = (name) => /^[\uAC00-\uD7A3]{2,5}$/.test(name); // 2~5글자 이내의 한글
-  const isPasswordValid = (password) => /^[0-9]{6}$/.test(password); // 6자리 숫자
-  const isPhoneNumValid = (phoneNum) => /^010-\d{4}-\d{4}$/.test(phoneNum); // 010-0000-0000 형식
-  const isBirthDateValid = (birthDate) => birthDate.replaceAll("-", "").length === 8; // YYYYMMDD 형식
+  }
 
   return (
-    <Container>
-      <FormWrapper>
-        {step === 0 && (
-          <StepWrapper>
-            <ChatBubble text="안녕! 이름이 뭐예요?" />
-            <RightAlignedDiv>
-              <Input type="text" name="name" value={userData.name} onChange={handleChange} />
-            </RightAlignedDiv>
-            {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
-          </StepWrapper>
+    <main className="isol-auth">
+      <Link className="isol-auth-home" to="/"><span aria-hidden="true">‹</span> 홈으로</Link>
+      <section className="isol-auth-card" aria-labelledby="isol-signup-title">
+        <header className="isol-auth-heading">
+          <p className="isol-auth-brand">iSOL</p>
+          <h1 id="isol-signup-title">보호자 회원가입</h1>
+        </header>
+        {complete ? (
+          <div className="isol-auth-form">
+            <h2 className="isol-signup-step" ref={heading} tabIndex={-1}>가입을 완료했어요</h2>
+            <Link className="isol-auth-submit isol-auth-link-button" to="/login">로그인하기</Link>
+          </div>
+        ) : (
+          <form className="isol-auth-form" onSubmit={submit} noValidate aria-busy={pending}>
+            <p className="isol-signup-progress">{step + 1} / {steps.length}</p>
+            <h2 className="isol-signup-step" ref={heading} tabIndex={-1}>{steps[step]}</h2>
+            {step === 0 && <>
+              <label htmlFor="isol-signup-name">이름</label>
+              <input id="isol-signup-name" name="name" autoComplete="name" maxLength={5} value={draft.name}
+                onChange={(event) => update("name", event.target.value)} />
+            </>}
+            {step === 1 && <>
+              <label htmlFor="isol-signup-phone">휴대전화 번호</label>
+              <input id="isol-signup-phone" name="phoneNum" type="tel" autoComplete="tel-national" placeholder="010-0000-0000"
+                value={draft.phoneNum} readOnly={pending} onChange={(event) => update("phoneNum", mobileNumber(event.target.value))} />
+            </>}
+            {step === 2 && <>
+              <label htmlFor="isol-signup-password">6자리 숫자 비밀번호</label>
+              <input id="isol-signup-password" name="accountInfo" type="password" inputMode="numeric" maxLength={6}
+                autoComplete="new-password" value={draft.accountInfo} onChange={(event) => update("accountInfo", event.target.value)} />
+              <label htmlFor="isol-signup-repeat">비밀번호 확인</label>
+              <input id="isol-signup-repeat" name="confirmAccountInfo" type="password" inputMode="numeric" maxLength={6}
+                autoComplete="new-password" value={confirmation} onChange={(event) => { setConfirmation(event.target.value); setIssue(""); }} />
+            </>}
+            {step === 3 && <>
+              <label htmlFor="isol-signup-birthday">생년월일</label>
+              <input id="isol-signup-birthday" name="birthDate" type="date" autoComplete="bday" max={dateToday()}
+                value={draft.birthDate} onChange={(event) => update("birthDate", event.target.value)} />
+            </>}
+            {step === 4 && <Profile selectedProfileId={draft.profileId} onSelectProfile={(id) => update("profileId", id)} disabled={pending} />}
+            {issue && <p className="isol-auth-error" role="alert">{issue}</p>}
+            <div className="isol-signup-actions">
+              {step > 0 && (
+                <button className="isol-auth-secondary" type="button" disabled={pending} onClick={() => {
+                  setIssue("");
+                  setStep(step - 1);
+                }}>이전</button>
+              )}
+              <button className="isol-auth-submit" type="submit" disabled={pending}>
+                {pending ? "확인 중…" : step === 4 ? "가입하기" : "다음"}
+              </button>
+            </div>
+          </form>
         )}
-        {step === 1 && (
-          <StepWrapper>
-            <ChatBubble text="전화번호를 알려주세요!" />
-            <RightAlignedDiv>
-              <Input type="text" name="phoneNum" value={userData.phoneNum} onChange={handleChange} />
-            </RightAlignedDiv>
-            {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
-          </StepWrapper>
-        )}
-        {step === 2 && (
-          <StepWrapper>
-            <ChatBubble text="비밀번호를 알려주세요!" />
-            <RightAlignedDiv tw="mb-10">
-              <Input type="password" name="accountInfo" value={userData.accountInfo} onChange={handleChange} disabled={showconfirmAccountInfo} />
-            </RightAlignedDiv>
-            {showconfirmAccountInfo && (
-              <div tw="flex flex-col">
-                <ChatBubble text="비밀번호를 한 번 더 알려주세요!" />
-                <RightAlignedDiv>
-                  <Input type="password" name="confirmAccountInfo" value={confirmAccountInfo} onChange={handleChange} />
-                </RightAlignedDiv>
-              </div>
-            )}
-            {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
-          </StepWrapper>
-        )}
-        {step === 3 && (
-          <StepWrapper>
-            <ChatBubble text="생년월일을 알려주세요!" />
-            <RightAlignedDiv>
-              <Input type="date" name="birthDate" value={userData.birthDate} onChange={handleChange} width="100px" />
-            </RightAlignedDiv>
-            {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
-          </StepWrapper>
-        )}
-        {step === 4 && (
-          <StepWrapper>
-            <CompleteWrapper>
-              <S.Question>프로필을 선택해주세요!</S.Question>
-              <Profile selectedProfileId={userData.profileId} onSelectProfile={handleProfileSelect} />
-              {errorMessage && <ErrorMessage>{errorMessage}</ErrorMessage>}
-            </CompleteWrapper>
-          </StepWrapper>
-        )}
-        {step === 5 && (
-          <StepWrapper tw="justify-center mb-40">
-            <CompleteWrapper>
-              <img src={CompleteImage} alt="완료" />
-              <Phrase>가입 완료!</Phrase>
-            </CompleteWrapper>
-          </StepWrapper>
-        )}
-
-        <ButtonWrapper>
-          {step < 4 ? (
-            <S.BottomBtn onClick={handleNext} text="다음">
-              다음
-            </S.BottomBtn>
-          ) : step === 4 ? (
-            <S.BottomBtn onClick={handleSubmit} text="제출">
-              제출
-            </S.BottomBtn>
-          ) : (
-            step === 5 && (
-              <S.BottomBtn onClick={handleLoginRedirect} text="로그인 하러 가기">
-                로그인 하러 가기
-              </S.BottomBtn>
-            )
-          )}
-        </ButtonWrapper>
-      </FormWrapper>
-    </Container>
+        {!complete && <p className="isol-auth-footer"><Link to="/login">이미 계정이 있어요</Link></p>}
+      </section>
+    </main>
   );
-};
-
-export default Signup;
-
-const Container = styled.div`
-  ${tw`flex
-  justify-center`}
-  height: calc(100vh - 60px);
-`;
-
-const FormWrapper = styled.div`
-  ${tw`flex
-  flex-col
-  w-80
-  gap-5
-  rounded-[15px]
-  h-full
-  relative`}
-  height: calc(100% - 60px);
-`;
-
-const StepWrapper = styled.div`
-  ${tw`flex flex-col flex-grow`}
-`;
-
-const RightAlignedDiv = styled.div`
-  ${tw`self-end`}
-`;
-
-const Phrase = tw.div`
-  flex
-  text-lg
-  font-bold
-  justify-center
-  m-5
-`;
-
-const ButtonWrapper = styled.div`
-  ${`flex
-  justify-between
-  mt-4`}
-`;
-
-const CompleteWrapper = styled.div`
-  ${tw`flex
-  flex-col
-  gap-2
-  items-center
-  justify-center`}
-  height: calc(100vh - 200px)
-`;
-
-const ErrorMessage = tw.div`
-  self-end 
-  mb-10
-  text-red-500
-  text-sm
-  text-right
-  mt-2
-`;
+}

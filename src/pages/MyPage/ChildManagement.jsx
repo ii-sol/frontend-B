@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import tw from "twin.macro";
@@ -7,124 +7,119 @@ import * as S from "../../styles/GlobalStyles";
 import { FiEdit2 } from "react-icons/fi";
 import { FiSave } from "react-icons/fi";
 import { deleteChild } from "../../services/user";
-import { removeChildFromFamily } from "../../store/reducers/common/family";
 import { removeChild } from "../../store/reducers/Auth/user";
-import { fetchChildManagementInfo, updateChildManagementInfo } from "../../services/user";
-import { setFormData } from "../../store/reducers/common/management";
+import { fetchChildManagementInfo, fetchUserInfo, updateChildManagementInfo } from "../../services/user";
+import { useLinkedChildren } from "../../utils/useLinkedChildren";
+import { useResource } from "../../utils/useResource";
+import availableProfiles from "../../assets/data/profileImages";
 
 import { normalizeNumber } from "../../utils/normalizeNumber";
 
 import Header from "~/components/common/Header";
 import ChildProfile from "~/components/MyPage/ChildProfile";
 
-const ChildManagement = () => {
+export default function ChildManagement() {
   const { id } = useParams();
-  const [isEditing, setIsEditing] = useState(false);
-
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-
-  const childInfo = useSelector((state) => state.family.childInfo[id]);
-  const childSn = childInfo.sn;
-  const formData = useSelector((state) => state.management.formData);
-
-  useEffect(() => {
-    const fetchChildManagement = async () => {
-      try {
-        const data = await fetchChildManagementInfo(childSn);
-        dispatch(
-          setFormData({
-            baseRate: data.baseRate,
-            investLimit: data.investLimit,
-            loanLimit: data.loanLimit,
-          })
-        );
-      } catch (error) {
-        console.error("Failed to fetch child management info:", error);
-      }
-    };
-
-    fetchChildManagement();
-  }, [childSn, dispatch]);
-
-  const handleLeftClick = () => {
-    navigate("/mypage");
-  };
-
-  const handleEditClick = () => {
-    if (!isEditing) {
-      setIsEditing(true);
-    }
-  };
-
-  const handleSaveClick = async () => {
-    try {
-      const newData = {
-        childSn: childSn,
-        baseRate: formData.baseRate,
-        investLimit: formData.investLimit,
-        loanLimit: formData.loanLimit,
-      };
-      await updateChildManagementInfo(newData);
-      setIsEditing(false);
-      alert("정보가 업데이트 되었습니다.");
-    } catch (error) {
-      console.error("Failed to update child management info:", error);
-    }
-  };
-
-  const handleDeleteClick = async () => {
-    const confirmDelete = window.confirm("정말 삭제하시겠습니까?");
-    if (!confirmDelete) {
-      return;
-    }
-
-    try {
-      await deleteChild(childSn);
-      dispatch(removeChildFromFamily(id));
-      dispatch(removeChild(childSn));
-      alert("아이 삭제에 성공했습니다.");
-      navigate("/mypage");
-    } catch (error) {
-      console.error("아이 삭제 실패", error);
-      alert("아이 삭제에 실패했습니다.");
-    }
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    if (name === "baseRate") {
-      if (!/^\d*\.?\d*$/.test(value)) {
-        return;
-      }
-    } else {
-      if (!/^\d*$/.test(value)) {
-        return;
-      }
-    }
-
-    dispatch(
-      setFormData({
-        ...formData,
-        [name]: value,
-      })
-    );
-  };
+  const viewer = useSelector((state) => state.user.userInfo?.sn);
+  const family = useLinkedChildren(viewer);
+  const child = family.data?.find((member) => member.id === id);
 
   return (
     <S.Container>
-      <Header onLeftClick={handleLeftClick} title={"아이 관리"} right={""} />
+      <Header onLeftClick={() => navigate("/mypage")} title="아이 관리" right="" />
+      {family.status === "loading" && <p role="status">연결된 자녀를 확인 중이에요.</p>}
+      {family.status === "error" && <div role="alert">
+        <p>연결된 자녀를 불러오지 못했어요.</p>
+        <button type="button" onClick={family.refresh}>다시 시도</button>
+      </div>}
+      {family.status === "ready" && !child && <p>관리할 수 있는 자녀를 찾지 못했어요.</p>}
+      {child && <ChildSettings key={String(viewer) + ":" + id} child={child} />}
+    </S.Container>
+  );
+}
 
-      <S.StepWrapper>
-        {childInfo ? <ChildProfile childInfo={childInfo} /> : <LoadingPlaceholder>Loading...</LoadingPlaceholder>}
+function ChildSettings({ child }) {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const childSn = child.serial;
+  const load = useCallback((signal) => Promise.all([
+    fetchUserInfo(childSn, signal),
+    fetchChildManagementInfo(childSn, signal),
+  ]), [childSn]);
+  const resource = useResource(child.id, load);
+  const [person, current] = resource.data || [];
+  const [edit, setEdit] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+  const locked = useRef(false);
+
+  async function update(operation) {
+    if (locked.current) return;
+    locked.current = true;
+    setSaving(true);
+    setMessage(null);
+    try {
+      await operation();
+    } catch {
+      setMessage({ error: true, text: "변경 사항을 처리하지 못했어요. 다시 시도해 주세요." });
+    } finally {
+      locked.current = false;
+      setSaving(false);
+    }
+  }
+
+  function handleSaveClick() {
+    const { baseRate, investLimit, loanLimit } = edit;
+    const fields = [baseRate, investLimit, loanLimit];
+    if (fields.some((value) => String(value).trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0)) {
+      setMessage({ error: true, text: "금리와 한도를 올바르게 입력해 주세요." });
+      return;
+    }
+    update(async () => {
+      await updateChildManagementInfo({ childSn, baseRate: Number(baseRate), investLimit: Number(investLimit), loanLimit: Number(loanLimit) });
+      setEdit(null);
+      setMessage({ error: false, text: "관리 조건을 변경했어요." });
+      resource.refresh();
+    });
+  }
+
+  function handleDeleteClick() {
+    if (!window.confirm(child.name + " 아이와의 연결을 삭제할까요?")) return;
+    update(async () => {
+      await deleteChild(childSn);
+      dispatch(removeChild(childSn));
+      navigate("/mypage", { replace: true });
+    });
+  }
+
+  function handleInputChange({ target: { name, value } }) {
+    const valid = name === "baseRate" ? /^\d*\.?\d*$/.test(value) : /^\d*$/.test(value);
+    if (valid) setEdit((previous) => ({ ...previous, [name]: value }));
+  }
+
+  if (resource.status === "error") return <div role="alert">
+    <p>자녀의 관리 조건을 불러오지 못했어요.</p>
+    <button type="button" onClick={resource.refresh}>다시 시도</button>
+  </div>;
+  if (!person || !current) return <p role="status">자녀의 관리 조건을 확인 중이에요.</p>;
+
+  const profile = availableProfiles.find(({ id }) => id === (person.profileId || child.profileId)) || availableProfiles[0];
+  const childInfo = { ...person, name: child.name, src: profile.src };
+  const isEditing = Boolean(edit);
+  const formData = edit || current;
+
+  return (
+    <S.StepWrapper>
+        <ChildProfile childInfo={childInfo} />
         <Management>
           <S.Phrase>아이 관리</S.Phrase>
           {isEditing ? (
-            <SaveButton onClick={handleSaveClick}>
+            <SaveButton type="button" aria-label="관리 조건 저장" disabled={saving} onClick={handleSaveClick}>
               <FiSave tw="w-[18px] h-[18px]" />
             </SaveButton>
           ) : (
-            <EditButton onClick={handleEditClick}>
+            <EditButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={() => setEdit(current)}>
               <FiEdit2 tw="w-[18px] h-[18px]" />
             </EditButton>
           )}
@@ -135,25 +130,23 @@ const ChildManagement = () => {
             {isEditing ? <DetailInput type="text" name="baseRate" value={formData.baseRate} onChange={handleInputChange} /> : <DetailValue>{formData.baseRate} %</DetailValue>}
           </DetailItem>
           <DetailItem>
-            <DetailLabel>투자상한액</DetailLabel>
+            <DetailLabel>주문당 투자상한액 (만원)</DetailLabel>
             {isEditing ? (
               <DetailInput type="text" name="investLimit" value={formData.investLimit} onChange={handleInputChange} />
             ) : (
-              <DetailValue>{normalizeNumber(formData.investLimit)} 원</DetailValue>
+              <DetailValue>{normalizeNumber(formData.investLimit)}만원</DetailValue>
             )}
           </DetailItem>
           <DetailItem>
-            <DetailLabel>대출상한액</DetailLabel>
-            {isEditing ? <DetailInput type="text" name="loanLimit" value={formData.loanLimit} onChange={handleInputChange} /> : <DetailValue>{normalizeNumber(formData.loanLimit)} 원</DetailValue>}
+            <DetailLabel>신청당 대출상한액 (만원)</DetailLabel>
+            {isEditing ? <DetailInput type="text" name="loanLimit" value={formData.loanLimit} onChange={handleInputChange} /> : <DetailValue>{normalizeNumber(formData.loanLimit)}만원</DetailValue>}
           </DetailItem>
         </ManagementDetails>
-        <DeleteButton onClick={handleDeleteClick}>아이 삭제</DeleteButton>
-      </S.StepWrapper>
-    </S.Container>
+        {message && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
+        <DeleteButton type="button" disabled={saving} onClick={handleDeleteClick}>아이 연결 삭제</DeleteButton>
+    </S.StepWrapper>
   );
-};
-
-export default ChildManagement;
+}
 
 const Management = styled.div`
   ${tw`
@@ -233,13 +226,4 @@ const DeleteButton = styled.button`
   color: #ff5959;
   font-size: 18px;
   font-weight: 700;
-`;
-
-const LoadingPlaceholder = styled.div`
-  ${tw`
-    flex
-    items-center
-    justify-center
-    h-full
-  `}
 `;

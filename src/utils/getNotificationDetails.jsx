@@ -21,7 +21,7 @@ export const getNotificationDetails = (functionCode) => {
       };
     case 3:
       return {
-        to: "/allowance/irregular",
+        to: "/allowance",
         type: allowance,
         functionText: "용돈",
         boxShadowColor: "rgba(116, 161, 94, 0.8)",

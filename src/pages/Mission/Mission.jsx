@@ -1,210 +1,144 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import Slider from "react-slick";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import * as S from "../../styles/GlobalStyles";
-import { fetchOngoingMissions, fetchPendingMissions } from "../../services/mission";
-import { calculateMissionDday } from "../../utils/calculateMissionDday";
-import { useSelector, useDispatch } from "react-redux";
-import { setOngoingData } from "../../store/reducers/Mission/mission";
-import { format, differenceInDays } from "date-fns";
+import { useCallback, useRef, useState } from "react";
+import { Link, useOutletContext } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { LuChevronDown, LuChevronRight, LuPlus } from "react-icons/lu";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import { acceptMissionRequest, fetchOngoingMissions, fetchPendingMissions } from "../../services/mission";
+import { useResource } from "../../utils/useResource";
 
-import Header from "~/components/common/Header";
-import MissionCard from "../../components/Mission/MissionCard";
-import RequestCard from "../../components/Mission/RequestCard";
+const won = new Intl.NumberFormat("ko-KR");
+const dateLabel = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
+const labels = { 1: "보호자 응답 대기", 2: "자녀 응답 대기", 3: "진행 중", 6: "완료 확인 대기" };
 
-const sliderSettings = {
-  dots: false,
-  infinite: false,
-  speed: 500,
-  slidesToShow: 1,
-  slidesToScroll: 1,
-  arrows: true,
-};
+function formatDate(date) {
+  const value = date ? new Date(date) : null;
+  return value && Number.isFinite(value.getTime()) ? dateLabel.format(value) : null;
+}
 
-const Mission = () => {
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-  const [pendingMissions, setPendingMissions] = useState([]);
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
+function Review({ mission, onDecision, refreshing }) {
+  const [answer, setAnswer] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const locked = useRef(false);
 
-  const childSn = useSelector((state) => state.user.selectedChildSn);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
-  const ongoingMissions = useSelector((state) => state.mission.ongoingData);
-
-  const handleLeftClick = () => {
-    navigate("/");
-  };
-
-  useEffect(() => {
-    const fetchMissions = async () => {
-      try {
-        const ongoingData = await fetchOngoingMissions(childSn);
-        dispatch(setOngoingData(ongoingData));
-
-        const pendingData = await fetchPendingMissions(childSn);
-
-        const mappedPendingMissions = pendingData.map((mission) => {
-          const child = familyInfo.find((member) => member.sn === mission.childSn);
-          return {
-            ...mission,
-            childName: child ? child.name : "미확인",
-          };
-        });
-        setPendingMissions(mappedPendingMissions.reverse());
-      } catch (error) {
-        console.error("Error fetching missions:", error);
-      }
-    };
-
-    fetchMissions();
-  }, [childSn, familyInfo.name, dispatch]);
-
-  const handleRequestProgress = (id, status, name) => {
-    if (status === 1) {
-      navigate(`/mission/request/receive/${id}`, { state: { name } });
+  async function confirm() {
+    if (locked.current || answer === null || refreshing) return;
+    locked.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      await onDecision(mission, answer);
+      setAnswer(null);
+    } catch {
+      setError("미션 처리 결과를 확인하지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      locked.current = false;
+      setSaving(false);
     }
-  };
-
-  const handleHistoryClick = () => {
-    navigate("/mission/history");
-  };
-
-  const handleRequestClick = () => {
-    navigate("/mission/create");
-  };
-
-  const calculateDday = (createDate) => {
-    const threeDaysLater = new Date(createDate);
-    threeDaysLater.setDate(threeDaysLater.getDate() + 3); // createDate에서 3일 후의 날짜
-
-    const today = new Date();
-    const dday = differenceInDays(threeDaysLater, today); // 오늘 날짜와 endDate 사이의 일 수 차이 계산
-
-    return dday;
-  };
-
-  const sortedOngoingMissions = ongoingMissions
-    .map((mission) => ({
-      ...mission,
-      dday: calculateMissionDday(mission.dueDate),
-    }))
-    .sort((a, b) => {
-      if (a.status === 6 && b.status !== 6) return -1;
-      if (a.status !== 6 && b.status === 6) return 1;
-      return a.dday - b.dday;
-    });
+  }
 
   return (
-    <div>
-      <S.Container>
-        <Header left={"<"} onLeftClick={handleLeftClick} title={"미션"} />
-        <Wrapper>
-          {pendingMissions.length > 0 ? (
-            <Slider {...sliderSettings}>
-              {pendingMissions.map((mission) => (
-                <RequestCard
-                  key={mission.id}
-                  status={mission.status}
-                  name={mission.childName}
-                  content={mission.content}
-                  dday={calculateDday(mission.createDate)}
-                  onClick={() => handleRequestProgress(mission.id, mission.status, mission.childName)}
-                />
-              ))}
-            </Slider>
-          ) : (
-            <EmptyRequestContainer>
-              <span>대기 중인 미션이 없습니다.</span>
-            </EmptyRequestContainer>
-          )}
-        </Wrapper>
-
-        <Menu>
-          <S.Phrase>진행 중</S.Phrase>
-          <S.HistoryLink onClick={handleHistoryClick}>
-            지난 미션 &gt;
-          </S.HistoryLink>
-        </Menu>
-        <S.CardContainer>
-          <RegisterButton onClick={handleRequestClick}>
-            <span tw="text-[#346BAC]">미션</span>요청하기
-          </RegisterButton>
-          {sortedOngoingMissions.map(
-            (mission) =>
-              mission.status === 3 ||
-              (mission.status === 6 && (
-                <MissionCard key={mission.id} id={mission.id} status={mission.status} dday={calculateMissionDday(mission.dueDate)} mission={mission.content} allowance={mission.price} />
-              ))
-          )}
-        </S.CardContainer>
-      </S.Container>
-    </div>
+    <details className="parent-feature-review">
+      <summary className="paper-small-button parent-feature-row-link">검토 <LuChevronDown aria-hidden="true" /></summary>
+      {answer === null ? (
+        <div className="parent-feature-actions">
+          <button className="paper-small-button" type="button" disabled={refreshing} onClick={() => setAnswer(false)}>다시 수행 요청</button>
+          <button className="paper-primary" type="button" disabled={refreshing} onClick={() => setAnswer(true)}>완료 확인</button>
+        </div>
+      ) : (
+        <div className="paper-confirm" role="group" aria-label="미션 처리 확인">
+          <p>{answer ? "미션을 완료 처리할까요?" : "미션을 다시 수행하도록 요청할까요?"}</p>
+          <div className="parent-feature-actions">
+            <button className="paper-small-button" type="button" disabled={saving} onClick={() => { setAnswer(null); setError(""); }}>돌아가기</button>
+            <button className="paper-primary" type="button" disabled={saving || refreshing} onClick={confirm}>{saving ? "처리 중…" : "확인"}</button>
+          </div>
+        </div>
+      )}
+      {error && <p className="paper-error" role="alert">{error}</p>}
+    </details>
   );
-};
+}
 
-export default Mission;
+function MissionGroup({ title, rows, empty, onDecision, refreshing }) {
+  return (
+    <section className="paper-card" aria-label={title}>
+      <h2>{title}</h2>
+      {!rows.length && <p className="paper-muted">{empty}</p>}
+      <ul className="paper-rows">
+        {rows.map((mission) => {
+          const deadline = formatDate(mission.dueDate);
+          return (
+            <li key={mission.id}>
+              <div className="paper-between parent-feature-row-head">
+                <strong>{mission.content}</strong>
+                <span className="paper-badge">{labels[mission.status]}</span>
+              </div>
+              <div className="paper-between parent-feature-row-head">
+                <p className="paper-muted">{deadline ? "완료일 " + deadline : "완료일 미지정"}</p>
+                <strong className="parent-feature-value">{won.format(mission.price)}원</strong>
+              </div>
+              {mission.status === 1 && (
+                <Link className="parent-feature-row-link" to={"/mission/request/receive/" + mission.id} aria-label={mission.content + " 상세"}>
+                  미션 요청 상세 <LuChevronRight aria-hidden="true" />
+                </Link>
+              )}
+              {mission.status === 6 && <Review mission={mission} onDecision={onDecision} refreshing={refreshing} />}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
-const RegisterButton = styled.button`
-  ${tw`
-  flex
-  flex-col
-  justify-center
-  items-center
-  p-5
-  `}
-  width: 148px;
-  height: 232px;
-  border-radius: 20px;
-  background-color: rgba(151, 178, 221, 0.4);
-  box-shadow: 0px 0px 15px 0px rgba(151, 178, 221, 0.4);
-  font-size: 20px;
-  font-weight: 700;
-`;
+export default function Mission() {
+  const child = useOutletContext();
+  const parent = useSelector((state) => state.user.userInfo?.sn);
+  const load = useCallback(async (signal) => {
+    const rows = await Promise.all([
+      fetchOngoingMissions(child.id, signal), fetchPendingMissions(child.id, signal),
+    ]);
+    if (!rows.every(Array.isArray)) throw new Error("미션 목록을 확인할 수 없습니다.");
+    return rows;
+  }, [child.id]);
+  const resource = useResource(String(parent) + ":" + child.id, load);
+  const [ongoing = [], pending = []] = resource.data || [];
+  const [notice, setNotice] = useState("");
+  const belongsToChild = (mission) => String(mission.childSn) === child.id && String(mission.parentsSn) === String(parent);
+  const requests = pending.filter(belongsToChild).filter(({ status }) => status === 1 || status === 2).reverse();
+  const reviews = ongoing.filter(belongsToChild).filter(({ status }) => status === 6);
+  const active = ongoing.filter(belongsToChild).filter(({ status }) => status === 3).sort((a, b) =>
+    (Date.parse(a.dueDate) || Infinity) - (Date.parse(b.dueDate) || Infinity)
+  );
 
-const Menu = styled.div`
-  ${tw`
-  grid
-  mb-2
-  items-center
-  `}
-  grid-template-columns: auto auto;
-`;
-
-const Wrapper = styled.div`
-  ${tw`w-full rounded-2xl p-2`}
-  .slick-prev:before,
-  .slick-next:before {
-    font-family: "slick";
-    font-size: 20px;
-    line-height: 1;
-
-    opacity: 0.75;
-    color: #97b2dd;
-
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+  async function decide(mission, answer) {
+    await acceptMissionRequest({ id: mission.id, childSn: child.serial, parentsSn: parent, answer });
+    setNotice(answer ? "미션을 완료 처리했어요." : "미션을 다시 진행 중으로 바꿨어요.");
+    resource.refresh();
   }
 
-  .slick-prev.slick-disabled:before,
-  .slick-next.slick-disabled:before {
-    opacity: 0.2;
-  }
-`;
-
-const EmptyRequestContainer = styled.div`
-  ${tw`flex items-center justify-center bg-[#E9F2FF] w-full h-[88px] rounded-2xl text-lg p-4 my-4`}
-
-  span {
-    ${tw`
-      text-lg
-      font-semibold
-      text-gray-600
-    `}
-  }
-`;
+  return (
+    <main className="paper-workspace parent-feature-page" lang="ko">
+      <ParentFeatureHeader title={child.name + "의 미션 관리"} actions={<>
+        <Link className="paper-small-button" to="/mission/history">지난 미션</Link>
+        <Link className="paper-primary" to="/mission/create"><LuPlus aria-hidden="true" />미션 요청하기</Link>
+      </>} />
+      {notice && <p className="paper-notice" role="status">{notice}</p>}
+      {resource.status === "loading" && !resource.data && <p className="paper-card paper-muted" role="status">미션을 확인 중이에요.</p>}
+      {resource.status === "error" && <div className="paper-card paper-inline-state" role="alert">
+        <p>미션을 불러오지 못했어요.</p>
+        <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>
+      </div>}
+      {resource.data && (
+        <div className="parent-feature-boards">
+          <div className="parent-feature-stack">
+            <MissionGroup title="완료 확인" rows={reviews} empty="확인할 완료 미션이 없어요."
+              onDecision={decide} refreshing={resource.status !== "ready"} />
+            <MissionGroup title="응답 대기" rows={requests} empty="응답을 기다리는 미션이 없어요." />
+          </div>
+          <MissionGroup title="진행 중" rows={active} empty="진행 중인 미션이 없어요." />
+        </div>
+      )}
+    </main>
+  );
+}

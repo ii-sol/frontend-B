@@ -1,133 +1,81 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import tw from "twin.macro";
-import { styled } from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-import { fetchRegularAllowance, fetchAllowanceRequest, createDecision } from "../../services/allowance";
-import { setRegularAllowance } from "../../store/reducers/Allowance/allowance";
-import { format, differenceInDays } from "date-fns";
-import { useSelector, useDispatch } from "react-redux";
+import { useCallback, useState } from "react";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
+import { useSelector } from "react-redux";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import { fetchRegularAllowance } from "../../services/allowance";
+import { readAllowanceRequests } from "../../services/allowance-requests";
+import { readAllowancePlans } from "../../services/allowance-plans";
+import { useResource } from "../../utils/useResource";
+import { AllowanceRequestRow, isChildAllowance } from "./AllowanceRequest";
+import AllowancePlanHistory from "./AllowancePlanHistory";
+import RegularAllowanceCard from "../../components/Allowance/RegularAllowanceCard";
+import "../Investment/simulation/simulation.css";
 
-import Header from "~/components/common/Header";
-import RequestCard from "~/components/Allowance/RequestCard";
-import RegularAllowanceCard from "~/components/Allowance/RegularAllowanceCard";
-import EmptyImage from "~/assets/img/common/empty.svg";
+const pageSize = 20;
 
-const calculateDday = (createDate) => {
-  const [year, month, day, hours, minutes, seconds] = createDate;
-  const convertedCreateDate = new Date(year, month - 1, day, hours, minutes, seconds);
-
-  const threeDaysLater = new Date(convertedCreateDate);
-  threeDaysLater.setDate(threeDaysLater.getDate() + 3); // createDate에서 3일 후의 날짜
-
-  const today = new Date();
-  const dday = differenceInDays(threeDaysLater, today); // 오늘 날짜와 endDate 사이의 일 수 차이 계산
-
-  return dday + 1;
-};
-
-const Management = () => {
-  const [requestList, setRequestList] = useState([]);
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-
-  const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
-  const regularAllowance = useSelector((state) => state.allowance.regularAllowance);
-
-  useEffect(() => {
-    const fetchRegular = async () => {
-      try {
-        const regularAllowance = await fetchRegularAllowance(selectedChildSn);
-        dispatch(setRegularAllowance(regularAllowance));
-      } catch (error) {
-        console.error("Error fetching regular allowance:", error);
-      }
-    };
-
-    const fetchIrregular = async () => {
-      try {
-        const allowanceRequest = await fetchAllowanceRequest(selectedChildSn);
-        setRequestList(allowanceRequest);
-      } catch (error) {
-        console.error("Error fetching regular allowance:", error);
-      }
-    };
-
-    fetchRegular();
-    fetchIrregular();
-  }, []);
-
-  const handleLeftClick = () => {
-    navigate("/");
-  };
-
-  const handleHistoryClick = () => {
-    navigate("/allowance/history");
-  };
-
-  const handleDecisionClick = async (id, accept) => {
-    const message = accept ? "수락하시겠습니까?" : "거절하시겠습니까?";
-    const confirmDecision = window.confirm(message);
-    if (!confirmDecision) return;
-
-    try {
-      await createDecision(id, accept);
-      setRequestList(requestList.filter((request) => request.id !== id));
-    } catch (error) {
-      console.error("Error accept allowance request:", error);
-    }
-  };
+export default function Management() {
+  const child = useOutletContext();
+  const notice = useLocation().state?.regularNotice;
+  const parentId = useSelector((state) => state.user.userInfo?.sn);
+  const [page, setPage] = useState(0);
+  const [planPage, setPlanPage] = useState(0);
+  const regularLoad = useCallback((signal) => fetchRegularAllowance(child.id, signal), [child.id]);
+  const requestsLoad = useCallback(async (signal) => {
+    const rows = await readAllowanceRequests(child.id, page, pageSize, signal);
+    if (!Array.isArray(rows)) throw new Error("용돈 요청 목록을 확인할 수 없습니다.");
+    return rows;
+  }, [child.id, page]);
+  const plansLoad = useCallback((signal) => readAllowancePlans(child.id, parentId, planPage, pageSize, signal), [child.id, parentId, planPage]);
+  const scope = String(parentId) + ":" + child.id;
+  const regular = useResource(scope, regularLoad);
+  const requests = useResource(scope + ":" + page, requestsLoad);
+  const plans = useResource(scope + ":" + planPage, plansLoad);
+  const rows = (requests.data || []).filter((request) => isChildAllowance(request, child.id, parentId));
 
   return (
-    <S.Container>
-      <Header onLeftClick={handleLeftClick} title={"용돈"} right={""} />
-      <Menu>
-        <S.Phrase>정기용돈</S.Phrase>
-        <S.HistoryLink onClick={handleHistoryClick}>
-          지난 용돈 &gt;
-        </S.HistoryLink>
-      </Menu>
-      <RegularAllowanceCard />
-      <Menu>
-        <S.Phrase>용돈 조르기</S.Phrase>
-      </Menu>
-
-      {requestList.length === 0 ? (
-        <EmptyState>
-          <Img src={EmptyImage} alt="No data" />
-          <EmptyText>용돈 조르기 내역이 없어요</EmptyText>
-        </EmptyState>
-      ) : (
-        <S.CardContainer>
-          {requestList.map((request, index) => (
-            <RequestCard key={index} id={request.id} dday={calculateDday(request.createDate)} allowance={request.amount} message={request.content} onClick={handleDecisionClick} />
-          ))}
-        </S.CardContainer>
-      )}
-    </S.Container>
+    <main className="paper-workspace parent-feature-page" lang="ko">
+      <ParentFeatureHeader title={child.name + "의 용돈 관리"} actions={
+        <Link className="paper-small-button" to="/allowance/history">지난 용돈</Link>
+      } />
+      {notice && <p className="paper-notice" role="status">{notice}</p>}
+      <div className="parent-feature-boards">
+        <section className="paper-card" aria-labelledby="allowance-requests-heading">
+          <h2 id="allowance-requests-heading">용돈 요청</h2>
+          {requests.status === "loading" && !requests.data && <p role="status">용돈 요청을 확인 중이에요.</p>}
+          {requests.status === "error" && <div className="paper-inline-state" role="alert">
+            <p>용돈 요청을 불러오지 못했어요.</p>
+            <button className="paper-small-button" type="button" onClick={requests.refresh}>다시 시도</button>
+          </div>}
+          {requests.status === "ready" && !rows.length && <p className="paper-muted">표시할 용돈 요청이 없어요.</p>}
+          <div className="paper-request-list">
+            {rows.map((request) => (
+              <AllowanceRequestRow key={request.id} request={request} child={child} refresh={requests.refresh} showLink />
+            ))}
+          </div>
+          {(page > 0 || requests.data?.length === pageSize) && (
+            <div className="paper-between paper-pagination" role="group" aria-label="용돈 요청 페이지">
+              <button type="button" className="paper-small-button" disabled={!page || requests.status === "loading"} onClick={() => setPage((current) => current - 1)}>이전</button>
+              <span className="paper-muted" aria-live="polite">{page + 1}페이지</span>
+              <button type="button" className="paper-small-button" disabled={requests.data?.length !== pageSize} onClick={() => setPage((current) => current + 1)}>다음</button>
+            </div>
+          )}
+        </section>
+        <div className="parent-feature-stack">
+          <section className="paper-card" aria-labelledby="regular-allowance-heading">
+            <h2 id="regular-allowance-heading">정기 용돈 설정</h2>
+            {regular.status === "loading" && !regular.data && <p role="status">정기 용돈을 확인 중이에요.</p>}
+            {regular.status === "error" && <div className="paper-inline-state" role="alert">
+              <p>정기 용돈을 불러오지 못했어요.</p>
+              <button className="paper-small-button" type="button" onClick={regular.refresh}>다시 시도</button>
+            </div>}
+            {regular.data && <RegularAllowanceCard regularAllowance={regular.data} childId={child.serial} refresh={() => {
+              regular.refresh();
+              plans.refresh();
+            }} />}
+          </section>
+          <AllowancePlanHistory resource={plans} page={planPage} size={pageSize} onPage={setPlanPage} />
+        </div>
+      </div>
+    </main>
   );
-};
-
-export default Management;
-
-const Menu = styled.div`
-  ${tw`
-  grid
-  mb-2
-  items-center
-  `}
-  grid-template-columns: auto auto;
-`;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
-`;
+}

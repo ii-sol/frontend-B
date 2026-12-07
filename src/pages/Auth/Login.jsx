@@ -1,114 +1,87 @@
-import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { styled } from "styled-components";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
 import { login } from "../../services/user";
-import { store } from "../../store/stores";
 import { loginSuccess } from "../../store/reducers/Auth/user";
-import tw from "twin.macro";
+import "./AuthLogin.css";
 
-import Button from "../../components/common/Button";
+const otherRoleUrl = import.meta.env.VITE_OTHER_APP_URL;
 
-const Login = () => {
-  const [userData, setUserData] = useState({
-    phoneNum: "",
-    accountInfo: "",
-  });
+function formatPhone(value) {
+  const digits = value.replace(/[^0-9]/g, "").slice(0, 11);
+  return digits.replace(/(^02.{0}|^01.{1}|[0-9]{3,4})([0-9]{3,4})([0-9]{4})/, "$1-$2-$3");
+}
+
+function signInDestination(value) {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
+    && !value.includes("\\") && !/^\/(login|signup)([/?#]|$)/.test(value) ? value : "/";
+}
+
+export default function Login() {
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
+  const [issue, setIssue] = useState("");
+  const inFlight = useRef(null);
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleLoginClick = async () => {
-    const phoneNum = userData.phoneNum;
-    const accountInfo = userData.accountInfo;
+  useEffect(() => () => inFlight.current?.abort(), []);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (inFlight.current) return;
+    const controller = new AbortController();
+    inFlight.current = controller;
+    setIssue("");
+    setPending(true);
     try {
-      const { userInfo, accessToken, refreshToken } = await login(phoneNum, accountInfo);
-      store.dispatch(
-        loginSuccess({
-          userInfo: userInfo,
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-        })
-      );
-      navigate("/");
+      const result = await login(phone, password, controller.signal);
+      if (controller.signal.aborted) return;
+      dispatch(loginSuccess(result));
+      navigate(signInDestination(location.state?.returnTo), { replace: true });
     } catch (error) {
-      alert(error);
+      if (controller.signal.aborted) return;
+      const status = error.response?.status;
+      setIssue(!status || status >= 500
+        ? "연결을 확인한 뒤 다시 시도해 주세요."
+        : "전화번호와 비밀번호를 다시 확인해 주세요.");
+    } finally {
+      if (!controller.signal.aborted) {
+        inFlight.current = null;
+        setPending(false);
+      }
     }
-  };
-
-  const handlePhoneChange = (e) => {
-    const formattedValue = e.target.value.replace(/[^0-9]/g, "").replace(/(^02.{0}|^01.{1}|[0-9]{3,4})([0-9]{3,4})([0-9]{4})/g, "$1-$2-$3");
-    setUserData({
-      ...userData,
-      phoneNum: formattedValue,
-    });
-  };
-
-  const handleAccountInfoChange = (e) => {
-    setUserData({
-      ...userData,
-      accountInfo: e.target.value,
-    });
-  };
+  }
 
   return (
-    <Layout>
-      <div tw="text-2xl font-bold">iSOL{/* TODO: 로고 넣기 */}</div>
-      <LoginForm>
-        <LoginWrapper>
-          <div>전화번호</div>
-        </LoginWrapper>
-        <Input type="text" name="phoneNum" value={userData.phoneNum} onChange={handlePhoneChange} placeholder="전화번호를 입력해주세요" maxLength="13" />
-        <LoginWrapper>
-          <div>비밀번호</div>
-        </LoginWrapper>
-        <Input type="password" name="accountInfo" value={userData.accountInfo} onChange={handleAccountInfoChange} placeholder="비밀번호를 입력해주세요"></Input>
-      </LoginForm>
-      <StyledLink to="/signup">회원이 아니신가요?</StyledLink>
-      <Button text="로그인" onClick={handleLoginClick}></Button>
-    </Layout>
+    <main className="isol-auth">
+      <Link className="isol-auth-home" to="/"><span aria-hidden="true">‹</span> 홈으로</Link>
+      <section className="isol-auth-card" aria-labelledby="isol-login-title">
+        <header className="isol-auth-heading">
+          <p className="isol-auth-brand">iSOL</p>
+          <h1 id="isol-login-title">보호자 로그인</h1>
+        </header>
+        <form className="isol-auth-form" onSubmit={submit} aria-busy={pending}>
+          <label htmlFor="isol-login-phone">전화번호</label>
+          <input id="isol-login-phone" name="phoneNum" type="tel" autoComplete="username"
+            value={phone} onChange={(event) => setPhone(formatPhone(event.target.value))}
+            required maxLength={13} readOnly={pending} placeholder="010-0000-0000" />
+          <label htmlFor="isol-login-password">비밀번호</label>
+          <input id="isol-login-password" name="accountInfo" type="password" autoComplete="current-password"
+            value={password} onChange={(event) => setPassword(event.target.value)}
+            required readOnly={pending} />
+          {issue && <p className="isol-auth-error" role="alert">{issue}</p>}
+          <button className="isol-auth-submit" type="submit" disabled={pending}>
+            {pending ? "로그인 확인 중…" : "로그인"}
+          </button>
+        </form>
+        <p className="isol-auth-footer">
+          <Link to="/signup">회원가입</Link>
+          {otherRoleUrl && <a href={otherRoleUrl}>자녀 앱</a>}
+        </p>
+      </section>
+    </main>
   );
-};
-
-export default Login;
-
-const Layout = styled.div`
-  ${tw`flex 
-  flex-col 
-  items-center 
-  justify-center 
-  gap-4`}
-  height: calc(100vh - 60px);
-`;
-
-const LoginForm = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 100%;
-  height: 248px;
-  padding: 20px;
-  background-color: #e9f2ff;
-  border-radius: 15px;
-`;
-
-const LoginWrapper = tw.div`
-  flex
-  flex-row
-  gap-3
-  px-1
-  text-sm
-  font-medium
-`;
-
-const Input = tw.input`
-  text-base
-  rounded-[15px]
-  p-3
-  my-2
-`;
-
-const StyledLink = tw(Link)`
-  text-sm 
-  text-[#5055C6] 
-  text-right 
-  mb-4
-  no-underline
-`;
+}
