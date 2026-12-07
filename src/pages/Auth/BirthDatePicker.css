@@ -1,0 +1,113 @@
+.isol-birth {
+  display: grid;
+  gap: 10px;
+  margin-block: 2px 8px;
+}
+.isol-birth-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.isol-birth-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 0;
+  border: 1px solid #b9cce5;
+  border-radius: 12px;
+  background: #fbfdff;
+}
+.isol-auth-form .isol-birth-input {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  letter-spacing: .05em;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.isol-birth-input::placeholder { color: #566f91; font-weight: 500; }
+.isol-birth-toggle, .isol-birth-arrow {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border-radius: 8px;
+  background: #ebf2ff;
+  color: #1b519c;
+}
+.isol-birth-toggle { width: 44px; height: 44px; }
+.isol-birth-toggle[aria-expanded="true"], .isol-birth-toggle:hover { background: #dceaff; }
+.isol-birth-toggle svg { width: 23px; height: 23px; }
+.isol-birth-calendar {
+  min-width: 0;
+  border: 1px solid #d4e1f4;
+  border-radius: 14px;
+  padding: clamp(8px, 3vw, 14px);
+  background: #f8fbff;
+  box-shadow: 0 8px 23px -20px #153c76;
+}
+.isol-birth-toolbar {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1.4fr) minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #dce6f3;
+}
+.isol-birth-arrow svg { width: 17px; height: 17px; }
+.isol-birth-arrow:disabled { color: #8294ac; background: #eef2f8; }
+.isol-birth-select { position: relative; }
+.isol-birth-select select {
+  appearance: none;
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #cedcf1;
+  border-radius: 8px;
+  padding-inline: 8px 22px;
+  background: white;
+  color: #153c76;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.isol-birth-select svg {
+  position: absolute;
+  inset: 0 7px 0 auto;
+  width: 13px;
+  height: 13px;
+  margin-block: auto;
+  color: #4a6284;
+  pointer-events: none;
+}
+.isol-birth-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 5px;
+  text-align: center;
+}
+.isol-birth-weekday {
+  display: grid;
+  place-items: center;
+  min-height: 29px;
+  color: #4a6284;
+  font-size: 13px;
+  font-weight: 700;
+}
+.isol-birth-days > :nth-child(7n+6) { color: #225aaf; }
+.isol-birth-days > :nth-child(7n) { color: #a02c45; }
+.isol-birth-days .isol-birth-day {
+  min-height: 37px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.isol-birth-day:hover:not(:disabled) { background: #e7effc; }
+.isol-birth-days .isol-birth-day[aria-current="date"] { border-color: #bad0ef; }
+.isol-birth-days .isol-birth-day[aria-pressed="true"] { background: #225aaf; color: white; }
+.isol-birth-days .isol-birth-day[aria-pressed="true"]:hover { background: #194786; }
+.isol-birth-days .isol-birth-day:disabled { color: #8796ac; }

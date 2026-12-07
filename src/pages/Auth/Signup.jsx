@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { checkPhoneNum, join } from "../../services/user";
 import Profile from "../../components/Auth/Profile";
+import BirthDatePicker from "./BirthDatePicker";
+import { isCalendarDate, todayInSeoul } from "../Activity/calendarDate";
 import "./AuthLogin.css";
 
 const steps = ["이름", "전화번호", "비밀번호", "생년월일", "프로필"];
@@ -10,10 +12,6 @@ const initial = { name: "", phoneNum: "", accountInfo: "", birthDate: "", profil
 function mobileNumber(value) {
   const digits = value.replace(/[^0-9]/g, "").slice(0, 11);
   return [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
-}
-
-function dateToday() {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
 }
 
 export default function Signup() {
@@ -39,8 +37,8 @@ export default function Signup() {
     if (step === 1 && !/^010-\d{4}-\d{4}$/.test(draft.phoneNum)) return "전화번호를 010-0000-0000 형식으로 입력해 주세요.";
     if (step === 2 && !/^[0-9]{6}$/.test(draft.accountInfo)) return "숫자 6자리로 비밀번호를 정해 주세요.";
     if (step === 2 && draft.accountInfo !== confirmation) return "입력한 비밀번호가 서로 달라요.";
-    if (step === 3 && (!/^\d{4}-\d{2}-\d{2}$/.test(draft.birthDate) || draft.birthDate > dateToday())) {
-      return "생년월일을 확인해 주세요.";
+    if (step === 3 && (!isCalendarDate(draft.birthDate) || draft.birthDate > todayInSeoul())) {
+      return "오늘까지의 날짜를 YYYY-MM-DD 형식으로 입력해 주세요.";
     }
     if (step === 4 && !draft.profileId) return "사용할 프로필을 선택해 주세요.";
     return "";
@@ -120,13 +118,12 @@ export default function Signup() {
               <input id="isol-signup-repeat" name="confirmAccountInfo" type="password" inputMode="numeric" maxLength={6}
                 autoComplete="new-password" value={confirmation} onChange={(event) => { setConfirmation(event.target.value); setIssue(""); }} />
             </>}
-            {step === 3 && <>
-              <label htmlFor="isol-signup-birthday">생년월일</label>
-              <input id="isol-signup-birthday" name="birthDate" type="date" autoComplete="bday" max={dateToday()}
-                value={draft.birthDate} onChange={(event) => update("birthDate", event.target.value)} />
-            </>}
+            {step === 3 && (
+              <BirthDatePicker value={draft.birthDate} max={todayInSeoul()} errorId={issue ? "isol-signup-error" : undefined}
+                onChange={(value) => update("birthDate", value)} />
+            )}
             {step === 4 && <Profile selectedProfileId={draft.profileId} onSelectProfile={(id) => update("profileId", id)} disabled={pending} />}
-            {issue && <p className="isol-auth-error" role="alert">{issue}</p>}
+            {issue && <p className="isol-auth-error" id="isol-signup-error" role="alert">{issue}</p>}
             <div className="isol-signup-actions">
               {step > 0 && (
                 <button className="isol-auth-secondary" type="button" disabled={pending} onClick={() => {
