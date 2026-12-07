@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { isTransferId, isWon, sendTransfer, transferError } from "../../services/transfers";
+import { transferDestination } from "../../services/familyTransfers";
 import { TransferPage, won } from "./TransferPage";
 import { getTransferDraft, saveTransferDraft } from "./transfer-draft";
 
@@ -19,7 +20,7 @@ export default function Send() {
   }, []);
   if (isTransferId(draft?.receiptId)) return <Navigate to={"/account/complete/" + draft.receiptId} replace />;
 
-  const ready = draft?.recipient && /^\d{13}$/.test(draft.receiverAccountNum)
+  const ready = draft?.recipient && transferDestination(draft)
     && isWon(draft.amountWon) && /^[a-f0-9]{32}$/.test(draft.key);
 
   async function confirm() {
@@ -34,7 +35,7 @@ export default function Send() {
       if (active.current) navigate("/account/complete/" + result.id, { replace: true });
     } catch (failure) {
       const status = failure?.response?.status;
-      const knownFailure = status === 400 || status === 422;
+      const knownFailure = status === 400 || status === 403 || status === 404 || status === 422;
       if (knownFailure) saveTransferDraft(owner, { ...draft, attempted: false });
       if (active.current) setError(transferError(failure, "송금 결과를 아직 확인하지 못했어요. 같은 요청으로 다시 확인해 주세요."));
     } finally {

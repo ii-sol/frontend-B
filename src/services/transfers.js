@@ -1,4 +1,5 @@
 import { baseInstance } from "./api";
+import { transferDestination } from "./familyTransfers";
 
 function response({ data }) {
   if (data?.success !== true || !data.response) throw new Error("서버 응답을 확인할 수 없습니다.");
@@ -31,9 +32,12 @@ export async function lookupTransferRecipient(receiverAccountNum, signal) {
   return recipient;
 }
 
-export async function sendTransfer({ receiverAccountNum, amountWon, key }) {
+export async function sendTransfer(draft) {
+  const { amountWon, key } = draft;
+  const destination = transferDestination(draft);
+  if (!destination) throw new Error("송금할 사람을 다시 확인해 주세요.");
   const result = receipt(response(await baseInstance.post(
-    "/v2/transfers", { receiverAccountNum, amountWon, sendStatus: 3 },
+    "/v2/transfers", { ...destination, amountWon, sendStatus: 3 },
     { headers: { "Idempotency-Key": key } },
   )));
   if (result.amountWon !== amountWon) throw new Error("송금 결과가 입력한 금액과 다릅니다.");

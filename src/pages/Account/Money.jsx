@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { isWon } from "../../services/transfers";
+import { transferDestination } from "../../services/familyTransfers";
 import { requestKey } from "../../utils/requestKey";
-import { TransferPage, won } from "./TransferPage";
+import { TransferPage } from "./TransferPage";
 import { getTransferDraft, saveTransferDraft } from "./transfer-draft";
 
 export default function AccountMoney() {
@@ -32,7 +33,7 @@ export default function AccountMoney() {
 
   return (
     <TransferPage title="보낼 금액" back="/account/select">
-      {draft?.recipient ? (
+      {draft?.recipient && transferDestination(draft) ? (
         <form className="paper-transfer-form" onSubmit={next}>
           <p>{draft.recipient.receiverName} · {draft.recipient.maskedAccountNum}</p>
           <label htmlFor="transfer-amount">보낼 금액 (원)</label>
