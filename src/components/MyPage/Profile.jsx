@@ -1,5 +1,4 @@
-import React, { useState } from "react";
-import tw from "twin.macro";
+import { useId, useState } from "react";
 import { styled } from "styled-components";
 import { FiEdit2 } from "react-icons/fi";
 import { updateUserInfo } from "../../services/user";
@@ -7,7 +6,10 @@ import { useSelector } from "react-redux";
 
 import profiles from "../../assets/data/profileImages";
 
+const fields = [["name", "이름", "text"], ["birthDate", "생일", "text"], ["phoneNum", "전화번호", "tel"]];
+
 const Profile = ({ userInfo }) => {
+  const fieldId = useId();
   const [isEditing, setIsEditing] = useState(false);
   const initialBirthDate = new Date(userInfo.birthDate);
   const initialBirthDateString = initialBirthDate.toISOString().slice(0, 10);
@@ -58,19 +60,22 @@ const Profile = ({ userInfo }) => {
   return (
     <Container>
       {!isEditing && <EditButton type="button" aria-label="내 정보 수정" onClick={handleEditClick}>
-        <FiEdit2 tw="w-5 h-5" aria-hidden="true" />
+        <FiEdit2 size={20} aria-hidden="true" />
       </EditButton>}
-      <ProfileWrapper>
-        <ProfileImage src={profileImageSrc} alt="profile" />
+      <ProfileWrapper data-editing={isEditing}>
+        {!isEditing && <ProfileImage src={profileImageSrc} alt="" width="128" height="128" />}
         <InfoWrapper>
-          <Info>이름: {isEditing ? <Input type="text" name="name" value={profileData.name} onChange={handleChange} /> : <span>{profileData.name}</span>}</Info>
-          <Info>생일: {isEditing ? <Input type="text" name="birthDate" value={profileData.birthDate} onChange={handleChange} /> : <span>{profileData.birthDate}</span>}</Info>
-          <Info tw="flex-col gap-0">
-            전화번호: {isEditing ? <Input tw="w-[93%]" type="text" name="phoneNum" value={profileData.phoneNum} onChange={handleChange} /> : <span>{profileData.phoneNum}</span>}
-          </Info>
+          {fields.map(([name, label, type]) => (
+            <Info key={name}>
+              {isEditing ? <>
+                <label htmlFor={fieldId + name}>{label}</label>
+                <Input id={fieldId + name} type={type} name={name} value={profileData[name]} onChange={handleChange} />
+              </> : <><strong>{label}</strong><span>{profileData[name]}</span></>}
+            </Info>
+          ))}
         </InfoWrapper>
-        {isEditing && <SaveButton type="button" onClick={handleSave}>저장</SaveButton>}
       </ProfileWrapper>
+      {isEditing && <SaveButton type="button" onClick={handleSave}>저장</SaveButton>}
     </Container>
   );
 };
@@ -78,73 +83,62 @@ const Profile = ({ userInfo }) => {
 export default Profile;
 
 const Container = styled.div`
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
-  height: 212px;
+  min-height: 212px;
+  padding: clamp(14px, 4vw, 20px);
   background-color: #ffffff;
   filter: drop-shadow(0px 0px 5px #c8ddff);
   margin: 20px 0;
   border-radius: 15px;
-  position: relative;
 `;
 
 const ProfileWrapper = styled.div`
-  ${tw`
-    flex
-    items-center
-    h-full
-  `}
-  padding: 20px;
+  display: grid;
+  grid-template-columns: clamp(64px, 24vw, 128px) minmax(0, 1fr);
+  gap: clamp(12px, 4vw, 20px);
+  align-items: center;
+
+  &[data-editing="true"] { grid-template-columns: minmax(0, 1fr); }
 `;
 
 const ProfileImage = styled.img`
-  ${tw`
-    w-32
-    h-32
-    rounded-full
-    mr-3
-  `}
+  width: 100%;
+  height: auto;
+  border-radius: 50%;
 `;
 
 const InfoWrapper = styled.div`
-  ${tw`
-    flex
-    flex-col
-  `}
+  display: grid;
+  gap: 7px;
 `;
 
 const Info = styled.div`
-  ${tw`
-    flex
-    text-base
-    font-bold
-    mb-1
-    gap-1
-  `}
+  display: grid;
+  grid-template-columns: 4em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
 
-  & > span {
-    ${tw`
-      text-base
-      font-medium
-    `}
-    width: auto;
-  }
+  & > label, & > strong { font-weight: 700; }
+  & > span { overflow-wrap: anywhere; }
 `;
 
 const Input = styled.input`
-  ${tw`
-    text-base
-    mb-2
-  `}
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  padding: 2px 4px;
-  width: 69%;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #ccd9eb;
+  border-radius: 7px;
+  font: inherit;
 `;
 
 const EditButton = styled.button`
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 12px;
+  align-self: flex-end;
   display: inline-grid;
   place-items: center;
   min-width: 44px;
@@ -157,20 +151,7 @@ const EditButton = styled.button`
   &:hover { background: #eef4ff; }
 `;
 
-const SaveButton = styled.button`
-  ${tw`
-    absolute
-    bottom-3
-    right-3
-    px-3
-    py-2
-    bg-white
-    text-blue-600
-    rounded-md
-    border-none
-    cursor-pointer
-  `}
-  min-width: 44px;
-  min-height: 44px;
-  &:hover { background: #eef4ff; }
+const SaveButton = styled(EditButton)`
+  padding: 8px 14px;
+  font-weight: 700;
 `;

@@ -116,30 +116,30 @@ function ChildSettings({ child }) {
           <S.Phrase>아이 관리</S.Phrase>
           {isEditing ? (
             <ManagementButton type="button" aria-label="관리 조건 저장" disabled={saving} onClick={handleSaveClick}>
-              <FiSave tw="w-[18px] h-[18px]" />
+              <FiSave size={18} aria-hidden="true" /> 저장
             </ManagementButton>
           ) : (
             <ManagementButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={() => setEdit(current)}>
-              <FiEdit2 tw="w-[18px] h-[18px]" />
+              <FiEdit2 size={18} aria-hidden="true" /> 수정
             </ManagementButton>
           )}
         </Management>
         <ManagementDetails>
           <DetailItem>
             <DetailLabel>기준금리</DetailLabel>
-            {isEditing ? <DetailInput type="text" name="baseRate" value={formData.baseRate} onChange={handleInputChange} /> : <DetailValue>{formData.baseRate} %</DetailValue>}
+            {isEditing ? <DetailInput type="text" aria-label="기준금리" name="baseRate" value={formData.baseRate} onChange={handleInputChange} /> : <DetailValue>{formData.baseRate} %</DetailValue>}
           </DetailItem>
           <DetailItem>
             <DetailLabel>주문당 투자상한액 (만원)</DetailLabel>
             {isEditing ? (
-              <DetailInput type="text" name="investLimit" value={formData.investLimit} onChange={handleInputChange} />
+              <DetailInput type="text" aria-label="주문당 투자상한액 (만원)" name="investLimit" value={formData.investLimit} onChange={handleInputChange} />
             ) : (
               <DetailValue>{normalizeNumber(formData.investLimit)}만원</DetailValue>
             )}
           </DetailItem>
           <DetailItem>
             <DetailLabel>신청당 대출상한액 (만원)</DetailLabel>
-            {isEditing ? <DetailInput type="text" name="loanLimit" value={formData.loanLimit} onChange={handleInputChange} /> : <DetailValue>{normalizeNumber(formData.loanLimit)}만원</DetailValue>}
+            {isEditing ? <DetailInput type="text" aria-label="신청당 대출상한액 (만원)" name="loanLimit" value={formData.loanLimit} onChange={handleInputChange} /> : <DetailValue>{normalizeNumber(formData.loanLimit)}만원</DetailValue>}
           </DetailItem>
         </ManagementDetails>
         {message && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
@@ -190,24 +190,28 @@ const DetailValue = styled.span`
 `;
 
 const DetailInput = styled.input`
-  ${tw`
-  w-1/2
-  border
-  rounded
-  p-1
-  `}
-  font-size: 18px;
+  width: min(100%, 170px);
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #ccd9eb;
+  border-radius: 7px;
+  font: inherit;
 `;
 
 const ManagementButton = styled.button`
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 44px;
   min-height: 44px;
+  padding: 6px 12px;
   border: 1px solid #dce6f3;
   border-radius: 9px;
   background: #fff;
   color: #174985;
+  font-size: 14px;
+  font-weight: 700;
 
   &:hover:not(:disabled) { background: #eef4ff; }
 `;
