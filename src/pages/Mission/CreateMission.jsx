@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { setContent, setPrice, setParentSn, setChildSn, setDueDate, setInitialState } from "../../store/reducers/Mission/mission";
@@ -9,38 +9,39 @@ import * as S from "../../styles/GlobalStyles";
 import { BottomSheet } from "react-spring-bottom-sheet";
 
 import Header from "~/components/common/Header";
-import DueDateBottomSheet from "../../components/Mission/DueDateBottomSheet";
+import MissionDeadline from "../../components/Mission/MissionDeadline.jsx";
+import { missionDeadlineTimestamp } from "../../components/Mission/missionDeadlineUtils.js";
 import { normalizeNumber } from "../../utils/normalizeNumber";
 
 import missionOptions from "~/assets/data/missionOptions.json";
 import { missionList } from "~/assets/data/missionList.jsx";
 
 const CreateMission = () => {
-  const [openMissionList, setOpenMissionList] = useState(true);
-  const [openDueDate, setOpenDueDate] = useState(false);
+  const [openMissionList, setOpenMissionList] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const submission = useRef(false);
   const [selectedOption, setSelectedOption] = useState(missionOptions[0]);
   const navigate = useNavigate();
 
   const csn = useSelector((state) => state.user.selectedChildSn);
   const psn = useSelector((state) => state.user.userInfo.sn);
-  const familyInfo = useSelector((state) => state.user.userInfo.familyInfo);
   const requestData = useSelector((state) => state.mission);
-  const requestDueDate = requestData.dueDate;
   const dispatch = useDispatch();
 
-  useEffect(() => {
-    dispatch(setChildSn(csn));
-    dispatch(setParentSn(psn));
-  }, []);
+  const dueDate = missionDeadlineTimestamp(requestData.dueDate);
+  const content = requestData.content.trim();
+  const price = Number(requestData.price);
+  const canSubmit = Boolean(csn && psn && content && Number.isInteger(price) && price > 0 && dueDate !== undefined);
 
   const filteredMissions = selectedOption ? missionList.filter((mission) => mission.type === selectedOption.status) : missionList;
 
   const handleLeftClick = () => {
-    navigate("/mission");
+    if (!submission.current) navigate("/mission");
   };
 
   const handleRightClick = () => {
-    if (window.confirm("정말 취소하시겠습니까?")) {
+    if (!submission.current && window.confirm("정말 취소하시겠습니까?")) {
       dispatch(setInitialState());
       navigate("/mission");
     }
@@ -64,39 +65,28 @@ const CreateMission = () => {
     setOpenMissionList(false);
   };
 
-  const handleDismissDueDate = () => {
-    setOpenDueDate(false);
-  };
-
   const handlePriceChange = (e) => {
     const value = e.target.value.replace(/[^0-9]/g, "");
     dispatch(setPrice(value));
   };
 
   const handleSubmit = async () => {
-    if (requestData.dueDate && requestData.content && requestData.price) {
-      let finalDueDate = requestData.dueDate;
-      if (typeof requestDueDate === "string") {
-        if (requestDueDate === "완료일 없음") {
-          finalDueDate = "";
-        } else {
-          const [year, month, day] = requestDueDate.split(". ").map((part) => parseInt(part));
-          finalDueDate = new Date(year, month - 1, day, 23, 59, 59).getTime();
-        }
-      }
+    if (!canSubmit || submission.current) return;
+    submission.current = true;
+    setSubmitting(true);
+    setError("");
 
-      dispatch(setDueDate(finalDueDate));
-
-      try {
-        const data = { childSn: requestData.childSn, parentsSn: requestData.parentSn, dueDate: finalDueDate, price: requestData.price, content: requestData.content };
-        console.log(data);
-        await createMissionRequest(data);
-        navigate("/mission/create/complete");
-      } catch (error) {
-        console.error("Error creating mission request:", error);
-      }
-    } else {
-      alert("미션, 금액, 완료일을 모두 입력해주세요!");
+    try {
+      const result = await createMissionRequest({ childSn: csn, parentsSn: psn, dueDate, price, content });
+      if (!result?.id) throw new Error("Missing mission receipt");
+      dispatch(setChildSn(csn));
+      dispatch(setParentSn(psn));
+      navigate("/mission/create/complete");
+    } catch (requestError) {
+      const message = requestError.response?.data?.error?.message;
+      setError(typeof message === "string" && message ? message : "미션 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      submission.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -105,27 +95,26 @@ const CreateMission = () => {
       <Header left={"<"} onLeftClick={handleLeftClick} title={"미션"} right={"취소"} onRightClick={handleRightClick} />
       <StepWrapper>
         <div>
-          <S.Phrase tw="text-[20px] ml-2">미션</S.Phrase>
+          <InputHeading>
+            <FieldLabel htmlFor="mission-content">미션</FieldLabel>
+            <button type="button" disabled={submitting} onClick={() => setOpenMissionList(true)}>추천 미션</button>
+          </InputHeading>
           <StyledInputWrapper>
-            <StyledInput placeholder="어떤 미션을 요청할까요?" onChange={handleInputChange} value={requestData.content}></StyledInput>
+            <StyledInput id="mission-content" disabled={submitting} placeholder="어떤 미션을 요청할까요?" onChange={handleInputChange} value={requestData.content}></StyledInput>
           </StyledInputWrapper>
         </div>
         <div>
-          <S.Phrase tw="text-[20px] ml-2">금액</S.Phrase>
+          <FieldLabel htmlFor="mission-price">금액</FieldLabel>
           <StyledInputWrapper>
-            <StyledInput type="text" placeholder="미션 후 얼마를 줄까요?" value={normalizeNumber(requestData.price) || ""} onChange={handlePriceChange} />
+            <StyledInput id="mission-price" type="text" inputMode="numeric" disabled={submitting} placeholder="미션 후 얼마를 줄까요?" value={normalizeNumber(requestData.price) || ""} onChange={handlePriceChange} />
             <StyledUnit>원</StyledUnit>
           </StyledInputWrapper>
         </div>
-        <div>
-          <S.Phrase tw="text-[20px] ml-2">완료일</S.Phrase>
-          <StyledInputWrapper>
-            <StyledWrapper>
-              <DueDate onClick={() => setOpenDueDate(true)}>{requestData.dueDate ? requestData.dueDate : "미션 완료일 📆"}</DueDate>
-            </StyledWrapper>
-          </StyledInputWrapper>
-        </div>
-        <S.BottomBtn onClick={handleSubmit}>요청하기</S.BottomBtn>
+        <MissionDeadline value={requestData.dueDate} disabled={submitting} onChange={(date) => dispatch(setDueDate(date))} />
+        {error && <ErrorMessage role="alert">{error}</ErrorMessage>}
+        <SubmitButton type="button" onClick={handleSubmit} disabled={!canSubmit || submitting}>
+          {submitting ? "요청하는 중…" : "요청하기"}
+        </SubmitButton>
       </StepWrapper>
 
       <BottomSheet open={openMissionList} onDismiss={handleDismissMissionList}>
@@ -133,24 +122,23 @@ const CreateMission = () => {
           <S.Question>미션함</S.Question>
           <MissionOptionWrapper>
             {missionOptions.map((option) => (
-              <MissionOption key={option.status} selected={selectedOption?.status === option.status} onClick={() => handleOptionClick(option)}>
+              <MissionOption key={option.status} type="button" aria-pressed={selectedOption?.status === option.status} onClick={() => handleOptionClick(option)}>
                 {option.label}
               </MissionOption>
             ))}
           </MissionOptionWrapper>
           <S.CardContainer tw="m-1">
             {filteredMissions.map((mission) => (
-              <MissionCard key={mission.id} onClick={() => handleMissionCardClick(mission.content)}>
+              <MissionCard type="button" key={mission.id} onClick={() => handleMissionCardClick(mission.content)}>
                 <MissionContent>{mission.content}</MissionContent>
-                <MissionImage src={mission.img} alt={mission.content} special={mission.id === 8 || mission.id === 20 ? "true" : undefined} />
+                <MissionImage src={mission.img} alt={mission.content} $special={mission.id === 8 || mission.id === 20} />
               </MissionCard>
             ))}
           </S.CardContainer>
-          <Create onClick={handleDismissMissionList}>직접 만들기</Create>
+          <Create type="button" onClick={handleDismissMissionList}>직접 만들기</Create>
         </div>
       </BottomSheet>
 
-      {openDueDate && <DueDateBottomSheet requestData={requestData} dispatch={dispatch} open={openDueDate} onDismiss={handleDismissDueDate} />}
     </S.Container>
   );
 };
@@ -158,10 +146,14 @@ const CreateMission = () => {
 export default CreateMission;
 
 const StepWrapper = styled.div`
-  ${tw`flex flex-col gap-10`}
+  display: grid;
+  gap: 16px;
+  width: min(100%, 520px);
+  margin: 22px auto 24px;
 `;
 
 const StyledInputWrapper = styled.div`
+  box-sizing: border-box;
   background-color: #e9f2ff;
   padding: 7px 20px;
   border-radius: 15px;
@@ -173,29 +165,42 @@ const StyledInputWrapper = styled.div`
 `;
 
 const StyledInput = styled.input`
-  width: calc(100% - 45px);
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
   height: 56px;
   font-size: 18px;
   border: none;
   background: transparent;
-  &:focus {
-    outline: none;
-  }
-  &::placeholder {
-    color: #c9c9c9;
-  }
+  &:focus-visible { outline: 2px solid #245bac; outline-offset: 2px; }
+  &::placeholder { color: #65758a; }
 `;
 
-const StyledWrapper = styled.div`
-  background-color: #e9f2ff;
-  padding: 15px 0px;
-  border-radius: 15px;
-  width: 100%;
-  margin-bottom: 10px;
-  position: relative;
+const InputHeading = styled.div`
   display: flex;
   align-items: center;
-  font-size: 18px;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+
+  button {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: #edf4ff;
+    color: #245bac;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  label { margin: 0; }
+`;
+
+const FieldLabel = styled.label`
+  display: block;
+  margin-bottom: 6px;
+  color: #18365d;
+  font-weight: 700;
 `;
 
 const StyledUnit = styled.span`
@@ -203,8 +208,23 @@ const StyledUnit = styled.span`
   margin-left: 10px;
 `;
 
-const DueDate = styled.div`
-  color: #6a6a6a;
+const SubmitButton = styled.button`
+  min-height: 46px;
+  border-radius: 12px;
+  background: #245bac;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled { background: #e7eef9; color: #546c8e; cursor: default; }
+`;
+
+const ErrorMessage = styled.p`
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff1ef;
+  color: #9b2d25;
 `;
 
 const MissionOptionWrapper = styled.div`
@@ -215,8 +235,8 @@ const MissionOption = styled.button`
   ${tw`px-4 py-2 rounded-[15px] font-bold border-none whitespace-nowrap`}
   filter: drop-shadow(0px 0px 2px rgba(151, 178, 221, 0.40));
 
-  ${({ selected }) => selected && tw`bg-[#CDE1FF] text-[#154B9B]`}
-  ${({ selected }) => !selected && tw`bg-[#F5F5F5] text-[#000]`}
+  &[aria-pressed="true"] { ${tw`bg-[#CDE1FF] text-[#154B9B]`} }
+  &[aria-pressed="false"] { ${tw`bg-[#F5F5F5] text-[#000]`} }
 `;
 
 const MissionCard = styled.button`
@@ -241,13 +261,16 @@ const MissionContent = styled.div`
   ${tw`text-lg font-bold text-left`}
 `;
 
-const Create = styled.div`
+const Create = styled.button`
   position: fixed;
   left: 50%;
   transform: translate(-50%, 0);
   bottom: 15px;
-  color: #6a6a6a;
-  font-size: 18px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: #e7f0ff;
+  color: #245bac;
   font-weight: 700;
 `;
 
@@ -255,7 +278,7 @@ const MissionImage = styled.img`
   position: absolute;
   right: 10px;
   bottom: 10px;
-  width: ${({ special }) => (special ? "auto" : "40%")};
-  height: ${({ special }) => (special ? "55%" : "auto")};
+  width: ${({ $special }) => ($special ? "auto" : "40%")};
+  height: ${({ $special }) => ($special ? "55%" : "auto")};
   object-fit: cover;
 `;

@@ -1,0 +1,293 @@
+.mission-deadline {
+  width: 100%;
+  color: #18365d;
+}
+
+.mission-deadline :where(button) {
+  font: inherit;
+}
+
+.mission-deadline button:focus-visible,
+.mission-deadline .react-datepicker__day:focus-visible {
+  outline: 2px solid #245bac;
+  outline-offset: 2px;
+}
+
+.mission-deadline-trigger,
+.mission-deadline-heading,
+.mission-deadline-none,
+.mission-deadline-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mission-deadline-trigger {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 14px;
+  border: 1px solid #d5e2f3;
+  border-radius: 14px;
+  background: #f7faff;
+  color: #18365d;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mission-deadline-trigger:hover {
+  border-color: #8fb0dc;
+  background: #eff5ff;
+}
+
+.mission-deadline-icon {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e4efff;
+  color: #245bac;
+  font-size: 18px;
+}
+
+.mission-deadline-trigger-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mission-deadline-trigger-text > span {
+  color: #526985;
+  font-size: 12px;
+}
+
+.mission-deadline-trigger-text > strong {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.mission-deadline-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(410px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #d5e2f3;
+  border-radius: 22px;
+  background: #fff;
+  color: #18365d;
+  box-shadow: 0 24px 80px #14284340;
+}
+
+.mission-deadline-dialog::backdrop {
+  background: #16294488;
+}
+
+.mission-deadline-panel {
+  box-sizing: border-box;
+  padding: clamp(12px, 4vw, 20px);
+}
+
+.mission-deadline-heading {
+  margin-bottom: 14px;
+}
+
+.mission-deadline-heading h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.mission-deadline-close {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f5fb;
+  color: #426184;
+  cursor: pointer;
+}
+
+.mission-deadline-calendar :is(.react-datepicker, .react-datepicker__month-container) {
+  float: none;
+  width: 100%;
+}
+
+.mission-deadline-calendar .react-datepicker {
+  padding: 3px 8px 8px;
+  border: 1px solid #e3ebf7;
+  border-radius: 15px;
+  background: #f9fbff;
+  font: inherit;
+}
+
+.mission-deadline-calendar .react-datepicker__header {
+  padding-top: 8px;
+  border: 0;
+  background: transparent;
+}
+
+.mission-deadline-calendar .react-datepicker__current-month {
+  margin: 2px 0 10px;
+  color: #18365d;
+  font-size: 15px;
+  line-height: 28px;
+}
+
+.mission-deadline-calendar .react-datepicker__navigation {
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+.mission-deadline-calendar .react-datepicker__navigation-icon::before {
+  border-color: #245bac;
+}
+
+.mission-deadline-calendar :is(.react-datepicker__navigation:disabled, .react-datepicker__navigation--previous--disabled) {
+  opacity: .4;
+}
+
+.mission-deadline-calendar .react-datepicker__month {
+  margin: 0;
+}
+
+.mission-deadline-calendar :is(.react-datepicker__day-names, .react-datepicker__week) {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: stretch;
+  margin: 0;
+}
+
+.mission-deadline-calendar :is(.react-datepicker__day-name, .react-datepicker__day) {
+  width: auto;
+  margin: 1px;
+  font-size: 13px;
+}
+
+.mission-deadline-calendar .react-datepicker__day-name {
+  color: #526985;
+  line-height: 24px;
+}
+
+.mission-deadline-calendar .react-datepicker__day {
+  min-height: 36px;
+  border-radius: 9px;
+  color: #18365d;
+  line-height: 36px;
+}
+
+.mission-deadline-calendar .react-datepicker__day--outside-month,
+.mission-deadline-calendar .react-datepicker__day--disabled {
+  color: #7f8b9b;
+}
+
+.mission-deadline-calendar .react-datepicker__day--today {
+  font-weight: 400;
+}
+
+.mission-deadline-calendar .mission-deadline-today {
+  box-shadow: inset 0 0 0 1px #86a6d2;
+  font-weight: 700;
+}
+
+.mission-deadline-calendar .react-datepicker__day--keyboard-selected {
+  background: #e7efff;
+}
+
+.mission-deadline-calendar .react-datepicker__day--selected,
+.mission-deadline-calendar .react-datepicker__day--selected:hover {
+  background: #245bac;
+  color: #fff;
+  font-weight: 700;
+}
+
+.mission-deadline-none {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 11px;
+  border: 1px solid #d5e2f3;
+  border-radius: 11px;
+  background: #fff;
+  color: #29456a;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mission-deadline-none[aria-pressed="true"] {
+  border-color: #91b5e6;
+  background: #edf4ff;
+  color: #204f94;
+}
+
+.mission-deadline-check {
+  display: grid;
+  flex: 0 0 19px;
+  height: 19px;
+  place-items: center;
+  border: 1px solid #8aa3c7;
+  border-radius: 5px;
+}
+
+.mission-deadline-none[aria-pressed="true"] .mission-deadline-check {
+  border-color: #245bac;
+  background: #245bac;
+  color: #fff;
+}
+
+.mission-deadline-footer {
+  justify-content: space-between;
+  margin-top: 12px;
+}
+
+.mission-deadline-footer span {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.mission-deadline-confirm {
+  flex: 0 0 78px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: #245bac;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mission-deadline-confirm:disabled {
+  background: #e7eef9;
+  color: #546c8e;
+  cursor: default;
+}
+
+@media (max-width: 520px) {
+  .mission-deadline-dialog {
+    inset: auto 0 0;
+    width: 100%;
+    margin: 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .mission-deadline-panel {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
