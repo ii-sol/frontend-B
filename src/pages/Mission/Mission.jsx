@@ -4,20 +4,20 @@ import { useSelector } from "react-redux";
 import { LuChevronRight, LuPlus } from "react-icons/lu";
 import happySol from "../../assets/img/common/happySol.svg";
 import MissionReview from "../../components/Mission/MissionReview";
+import { missionDecisionNotice, missionStatusLabel } from "../../components/Mission/missionStatus";
 import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
 import { acceptMissionRequest, fetchOngoingMissions, fetchPendingMissions } from "../../services/mission";
 import { useResource } from "../../utils/useResource";
 
 const won = new Intl.NumberFormat("ko-KR");
 const dateLabel = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
-const labels = { 1: "보호자 응답 대기", 2: "자녀 응답 대기", 3: "진행 중", 6: "완료 확인 대기" };
 
 function formatDate(date) {
   const value = date ? new Date(date) : null;
   return value && Number.isFinite(value.getTime()) ? dateLabel.format(value) : null;
 }
 
-function MissionGroup({ title, rows, empty, onDecision, refreshing }) {
+function MissionGroup({ title, rows, empty, onDecision, onRefresh, refreshing }) {
   return (
     <section className="paper-card" aria-label={title}>
       <h2>{title}</h2>
@@ -29,18 +29,18 @@ function MissionGroup({ title, rows, empty, onDecision, refreshing }) {
             <li key={mission.id}>
               <div className="paper-between parent-feature-row-head">
                 <strong>{mission.content}</strong>
-                <span className="paper-badge">{labels[mission.status]}</span>
+                <span className="paper-badge">{missionStatusLabel(mission)}</span>
               </div>
               <div className="paper-between parent-feature-row-head">
                 <p className="paper-muted">{deadline ? "완료일 " + deadline : "완료일 미지정"}</p>
                 <strong className="parent-feature-value">{won.format(mission.price)}원</strong>
               </div>
-              {mission.status !== 6 && (
+              {(mission.status !== 6 || mission.rewardStatus) && (
                 <Link className="parent-feature-row-link" to={"/mission/request/receive/" + mission.id} aria-label={mission.content + " 상세"}>
                   {mission.status === 1 ? "미션 요청 상세" : "미션 상세"} <LuChevronRight aria-hidden="true" />
                 </Link>
               )}
-              {mission.status === 6 && <MissionReview mission={mission} onDecision={onDecision} refreshing={refreshing} />}
+              {mission.status === 6 && <MissionReview mission={mission} onDecision={onDecision} onRefresh={onRefresh} refreshing={refreshing} />}
             </li>
           );
         })}
@@ -72,8 +72,8 @@ export default function Mission() {
   );
 
   async function decide(mission, answer) {
-    await acceptMissionRequest({ id: mission.id, childSn: child.serial, parentsSn: parent, answer });
-    setNotice(answer ? "미션을 완료 처리했어요." : "미션을 다시 진행 중으로 바꿨어요.");
+    const saved = await acceptMissionRequest({ id: mission.id, childSn: child.serial, parentsSn: parent, answer });
+    setNotice(missionDecisionNotice(answer, saved));
     resource.refresh();
   }
 
@@ -93,7 +93,7 @@ export default function Mission() {
         <div className="parent-feature-boards">
           <div className="parent-feature-stack">
             <MissionGroup title="완료 확인" rows={reviews} empty="확인할 완료 미션이 없어요."
-              onDecision={decide} refreshing={resource.status !== "ready"} />
+              onDecision={decide} onRefresh={resource.refresh} refreshing={resource.status !== "ready"} />
             <MissionGroup title="받은 미션 요청" rows={received} empty="받은 미션 요청이 없어요." />
           </div>
           <div className="parent-feature-stack">

@@ -30,6 +30,10 @@
 .parent-feature-review { margin-top: 8px; }
 .parent-feature-review summary { cursor: pointer; }
 .parent-feature-review[open] summary { margin-bottom: 8px; }
+.parent-mission-reward { display: grid; gap: 9px; margin-top: 8px; padding: 12px; border-radius: 14px; background: #eaf4fe; color: #244c79; }
+.parent-mission-reward[data-failed] { background: #fff0e9; color: #813d2b; }
+.parent-mission-reward > div:first-child { display: flex; align-items: center; gap: 8px; }
+.parent-mission-reward > div:first-child svg { flex: none; }
 @media (max-width: 690px) {
   .parent-feature-boards { grid-template-columns: minmax(0, 1fr); }
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { LuChevronRight } from "react-icons/lu";
 import { styled } from "styled-components";
+import { missionStatusLabel } from "./missionStatus";
 
 const amount = new Intl.NumberFormat("ko-KR");
 const date = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
@@ -14,12 +15,12 @@ function dateLabel(value) {
 export default function MissionHistoryEntries({ rows }) {
   return (
     <Records aria-label="지난 미션">
-      {rows.map(({ id, status, content, price, createDate, completeDate }) => (
+      {rows.map(({ id, status, content, price, createDate, completeDate, rewardStatus }) => (
         <li key={id}>
           <Entry to={"/mission/request/receive/" + id}>
             <div><strong>{content}</strong>{dateLabel(completeDate ?? createDate) && <small>{completeDate ? (status === 4 ? "완료 " : "취소 ") : "요청 "}{dateLabel(completeDate ?? createDate)}</small>}</div>
             <div className="mission-result">
-              <span data-status={status}>{status === 4 ? "완료" : "취소"}</span>
+              <span data-status={status}>{missionStatusLabel({ status, rewardStatus })}</span>
               <strong>{price == null ? "—" : amount.format(price) + "원"}</strong>
             </div>
             <LuChevronRight aria-hidden="true" />
