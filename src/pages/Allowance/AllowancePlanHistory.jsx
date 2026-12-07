@@ -1,5 +1,6 @@
 import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { Link } from "react-router-dom";
+import { LuArrowRight } from "react-icons/lu";
 import { fullDateLabel, isCalendarDate } from "../Activity/calendarDate";
 
 const formatWon = new Intl.NumberFormat("ko-KR");
@@ -18,14 +19,17 @@ export default function AllowancePlanHistory({ resource, page, size, onPage }) {
       {resource.status === "ready" && plans.length === 0 && <p className="paper-muted">이 페이지에 표시할 약정이 없어요.</p>}
       {plans.length > 0 && <ul className="paper-rows">
         {plans.map((plan) => (
-          <li key={plan.planId} className="paper-between">
-            <div>
-              <Link className="paper-inline-link" to={"/allowance/plans/" + plan.planId + "/occurrences"}>
-                {formatWon.format(plan.amountWon)}원 약정 지급 회차
-              </Link>
-              {isCalendarDate(plan.endsOn) && <p className="paper-muted">종료일 <time dateTime={plan.endsOn}>{fullDateLabel(plan.endsOn)}</time></p>}
+          <li key={plan.planId}>
+            <div className="paper-between parent-feature-row-head">
+              <strong>{formatWon.format(plan.amountWon)}원 약정</strong>
+              <span className="paper-badge">{statuses[plan.status] || "상태 미확인"}</span>
             </div>
-            <span className="paper-badge">{statuses[plan.status] || "상태 미확인"}</span>
+            <div className="allowance-plan-actions">
+              {isCalendarDate(plan.endsOn) && <p className="paper-muted">종료일 <time dateTime={plan.endsOn}>{fullDateLabel(plan.endsOn)}</time></p>}
+              <Link className="parent-feature-row-link" to={"/allowance/plans/" + plan.planId + "/occurrences"}>
+                지급 회차 <LuArrowRight aria-hidden="true" />
+              </Link>
+            </div>
           </li>
         ))}
       </ul>}

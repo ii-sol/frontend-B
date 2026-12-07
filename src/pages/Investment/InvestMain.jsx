@@ -2,9 +2,9 @@ import { lazy, Suspense, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { LuArrowLeft } from "react-icons/lu";
 import { Link, useSearchParams } from "react-router-dom";
-import { simulationError } from "../../services/simulation";
 import { setActiveChild } from "../../store/reducers/Auth/user";
 import AccountPanel from "./simulation/AccountPanel";
+import ChildPicker from "../../components/common/ChildPicker";
 import { useLinkedChildren } from "../../utils/useLinkedChildren";
 import "./simulation/simulation.css";
 
@@ -25,11 +25,6 @@ function InvestWorkspace({ viewerId }) {
   const children = family.data || [];
   const child = children.find(({ id }) => id === String(selectedId));
   const view = views.some(([id]) => id === params.get("view")) ? params.get("view") : "account";
-
-  function pickChild(event) {
-    const next = children.find(({ id }) => id === event.target.value);
-    dispatch(setActiveChild(next));
-  }
 
   return (
     <main className="paper-workspace" lang="ko">
@@ -56,20 +51,8 @@ function InvestWorkspace({ viewerId }) {
         </Suspense>
       ) : (
         <>
-          <section className="paper-card paper-child-picker">
-            <label htmlFor="paper-child">조회 자녀</label>
-            <select id="paper-child" value={child?.id ?? ""} onChange={pickChild} disabled={!children.length}>
-              <option value="">자녀 선택</option>
-              {children.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-            {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인하는 중…</p>}
-            {family.status === "ready" && !children.length && <p className="paper-muted">연결된 자녀가 없습니다. <Link className="paper-small-button" to="/mypage">가족 연결 확인</Link></p>}
-            {family.status === "ready" && children.length > 0 && !child && <p className="paper-muted">모의 계좌를 확인할 자녀를 선택해 주세요.</p>}
-            {family.status === "error" && <div className="paper-inline-state" role="alert">
-              <p>{simulationError(family.error, "연결된 자녀를 확인하지 못했습니다.")}</p>
-              <button className="paper-small-button" type="button" onClick={family.refresh}>다시 시도</button>
-            </div>}
-          </section>
+          <ChildPicker children={children} selectedId={child?.id} status={family.status}
+            refresh={family.refresh} onSelect={(member) => dispatch(setActiveChild(member))} />
           {child && <AccountPanel key={child.id} child={child} view={view} approvalKeys={keys.current} />}
         </>
       )}

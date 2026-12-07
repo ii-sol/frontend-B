@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { LuListChecks } from "react-icons/lu";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
 import { acceptMissionRequest, fetchMissionDetail } from "../../services/mission";
 import { useResource } from "../../utils/useResource";
 import { normalizeNumber } from "../../utils/normalizeNumber";
@@ -49,8 +51,10 @@ export default function ReceivedDetail() {
   }
 
   return (
-    <main className="paper-workspace" lang="ko">
-      <header className="paper-header"><h1>미션 요청</h1></header>
+    <main className="paper-workspace parent-feature-page" lang="ko">
+      <ParentFeatureHeader title="미션 요청" actions={
+        <Link className="parent-feature-row-link" to="/mission"><LuListChecks aria-hidden="true" />미션 목록</Link>
+      } />
       <section className="paper-card">
         {!validId && <p>미션 번호를 확인해 주세요.</p>}
         {resource.status === "loading" && <p role="status">미션을 확인 중이에요.</p>}
@@ -74,7 +78,6 @@ export default function ReceivedDetail() {
         )}
         {error && <p className="paper-error" role="alert">{error}</p>}
       </section>
-      <Link className="paper-inline-link" to="/mission">미션 목록</Link>
     </main>
   );
 }

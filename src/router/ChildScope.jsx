@@ -2,6 +2,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, Outlet } from "react-router-dom";
 import { setActiveChild } from "../store/reducers/Auth/user";
 import { useLinkedChildren } from "../utils/useLinkedChildren";
+import ChildPicker from "../components/common/ChildPicker";
+import { LuArrowLeft } from "react-icons/lu";
 import "../pages/Investment/simulation/simulation.css";
 
 export default function ChildScope({ switchable = false }) {
@@ -14,14 +16,8 @@ export default function ChildScope({ switchable = false }) {
   if (child) return (
     <>
       {switchable && <div className="paper-workspace paper-scoped-child" lang="ko">
-        <div className="paper-card paper-child-picker">
-          <label htmlFor="scoped-child">조회 자녀</label>
-          <select id="scoped-child" value={child.id} onChange={(event) => {
-            dispatch(setActiveChild(children.find((member) => member.id === event.target.value)));
-          }}>
-            {children.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-          </select>
-        </div>
+        <ChildPicker children={children} selectedId={child.id} status={family.status}
+          refresh={family.refresh} onSelect={(member) => dispatch(setActiveChild(member))} />
       </div>}
       <Outlet key={String(viewer) + ":" + child.id} context={child} />
     </>
@@ -29,22 +25,10 @@ export default function ChildScope({ switchable = false }) {
 
   return (
     <main className="paper-workspace" lang="ko">
-      <section className="paper-card" aria-labelledby="child-scope-title">
-        <h2 id="child-scope-title">조회할 자녀를 선택해 주세요</h2>
-        {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인하고 있어요.</p>}
-        {family.status === "error" && <div className="paper-inline-state" role="alert">
-          <p>연결된 자녀를 불러오지 못했어요.</p>
-          <button className="paper-small-button" type="button" onClick={family.refresh}>다시 시도</button>
-        </div>}
-        {family.status === "ready" && !children.length &&
-          <p className="paper-muted">연결된 자녀가 없어요. <Link className="paper-inline-link" to="/mypage">가족 연결 확인</Link></p>}
-        {children.length > 0 && <ul className="paper-rows">
-          {children.map((member) => (
-            <li key={member.id}><button type="button" className="paper-small-button" onClick={() => dispatch(setActiveChild(member))}>{member.name}</button></li>
-          ))}
-        </ul>}
-      </section>
-      <Link className="paper-inline-link" to="/">홈으로 돌아가기</Link>
+      <Link className="isol-back-link" to="/"><LuArrowLeft aria-hidden="true" />홈으로</Link>
+      <h1 className="guardian-scope-heading">조회할 자녀를 선택해 주세요</h1>
+      <ChildPicker children={children} status={family.status} refresh={family.refresh}
+        onSelect={(member) => dispatch(setActiveChild(member))} />
     </main>
   );
 }

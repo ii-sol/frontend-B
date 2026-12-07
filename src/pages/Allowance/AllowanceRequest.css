@@ -1,1 +1,96 @@
-.allowance-request-actions button { min-height: 44px; min-width: 44px; }
+.allowance-inbox {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 19px);
+  border: 1px solid #d6e7f5;
+  border-radius: 24px;
+  background: #ecf5fd;
+}
+
+.allowance-inbox-head,
+.allowance-plan-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.allowance-inbox-head h2 { color: #1e416e; font-size: 1.1rem; font-weight: 750; }
+.allowance-inbox-head p { color: #455d7a; font-size: .875rem; }
+.allowance-inbox-head strong { color: #234574; white-space: nowrap; }
+.allowance-plan-actions { margin-top: 7px; }
+.allowance-detail.paper-workspace { max-width: 42rem; }
+
+.allowance-request-card {
+  display: grid;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 19px);
+  border: 1px solid #d9e7f4;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 4px 10px #204a7e08;
+}
+
+.allowance-request-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.allowance-request-head :is(h2, h3) { flex: 1; color: #1e416e; font-size: clamp(1.3rem, 5vw, 1.65rem); font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.allowance-wallet { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 13px; color: #376ba5; background: #e4f1ff; }
+
+.allowance-status { padding: 4px 9px; border-radius: 999px; color: #475d77; background: #eef2f7; font-size: .8125rem; font-weight: 700; }
+.allowance-status[data-status="1"], .allowance-status[data-status="7"] { color: #74520e; background: #fff2d8; }
+.allowance-status[data-status="4"] { color: #24634f; background: #e5f6ee; }
+.allowance-status[data-status="8"] { color: #942f47; background: #fdebef; }
+.allowance-request-message { font-size: 1rem; color: #273e61; overflow-wrap: anywhere; white-space: pre-wrap; }
+.allowance-request-dates { display: flex; align-items: baseline; gap: 7px; color: #4b607b; font-size: .85rem; }
+.allowance-request-dates svg { flex: none; align-self: flex-start; margin-top: 2px; }
+.allowance-request-warning { padding: 9px 11px; border-radius: 11px; color: #86253c; background: #fff0f2; font-size: .9rem; overflow-wrap: anywhere; }
+
+.allowance-request-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
+.allowance-request-actions :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-size: .875rem;
+  font-weight: 700;
+  white-space: normal;
+}
+.allowance-request-actions > a { margin-inline-end: auto; }
+.allowance-pay-button { color: white; border: 1px solid #2e60a2; background: #3269b2; box-shadow: 0 2px 0 #224b84; }
+.allowance-pay-button:not(:disabled):hover { background: #265b9e; }
+.allowance-pay-button:disabled { color: #526885; border-color: #d5dfed; background: #edf2f8; box-shadow: none; }
+.allowance-reject-button { color: #88253c; border: 1px solid #f3c2cd; background: #fce8ee; }
+.allowance-reject-button:not(:disabled):hover { background: #ffdce5; }
+
+.allowance-review {
+  width: min(28rem, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+  border: 1px solid #d7e7f6;
+  border-radius: 24px;
+  background: #fcfdff;
+  color: #1e416e;
+  box-shadow: 0 15px 55px #172a5052;
+}
+.allowance-review[open] { display: grid; gap: 15px; }
+.allowance-review::backdrop { background: #132a4d68; }
+.allowance-review h2 { font-size: 1.25rem; font-weight: 750; }
+.allowance-review-summary { padding: 10px 13px; border-radius: 13px; background: #e9f4ff; }
+.allowance-review-summary div { display: flex; justify-content: space-between; gap: 5px 12px; padding-block: 6px; }
+.allowance-review-summary dt { color: #405b7b; }
+.allowance-review-summary dd { font-weight: 700; overflow-wrap: anywhere; text-align: right; }
+
+@media (max-width: 480px) {
+  .allowance-review { margin-block: auto max(8px, env(safe-area-inset-bottom)); }
+  .allowance-review .allowance-request-actions > button { flex: 1; }
+}
+
+@media (max-width: 360px) {
+  .allowance-request-card > .allowance-request-actions > .allowance-pay-button { flex: 1 0 100%; }
+}

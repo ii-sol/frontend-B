@@ -1,12 +1,23 @@
 .parent-feature-page.paper-workspace { margin-inline: auto; }
-.parent-feature-header { display: grid; gap: 12px; }
+.parent-feature-header { display: grid; gap: 9px; }
 .parent-feature-header h1 { font-size: clamp(25px, 5vw, 34px); font-weight: 750; letter-spacing: -.04em; line-height: 1.25; overflow-wrap: anywhere; }
-.parent-feature-heading, .parent-feature-actions, .parent-feature-row-head { flex-wrap: wrap; }
+.parent-feature-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.parent-feature-heading-content { min-width: 0; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 9px 16px; flex-wrap: wrap; }
+.parent-feature-heading:has(.parent-feature-character) { padding: clamp(13px, 3vw, 22px); border: 1px solid #d7eafb; border-radius: 23px; background: linear-gradient(120deg, #e7f5ff, #f1eeff); }
+.parent-feature-character { display: block; flex: none; width: clamp(55px, 14vw, 94px); max-height: 104px; object-fit: contain; }
+.parent-feature-actions, .parent-feature-row-head { flex-wrap: wrap; }
 .parent-feature-actions { display: flex; gap: 7px; align-items: center; }
 .parent-feature-actions :is(a, button, summary), .parent-feature-row-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-.parent-feature-actions a { text-decoration: none; }
-.parent-feature-row-link { color: var(--paper-blue); text-decoration: underline; text-underline-offset: 3px; justify-content: start; }
-.parent-feature-row-link svg { flex: none; }
+.parent-feature-actions :is(.paper-small-button, .paper-primary), .parent-feature-row-link {
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 690;
+  text-decoration: none;
+}
+.parent-feature-row-link { color: #27558d; background: #edf6ff; border: 1px solid #d4e7f9; justify-content: start; }
+.parent-feature-row-link:hover { background: #e2f0ff; border-color: #adc9ec; }
+.parent-feature-row-link svg, .parent-feature-actions svg { flex: none; width: 16px; height: 16px; }
 .parent-feature-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .parent-feature-value { font-variant-numeric: tabular-nums; }
 .parent-feature-facts { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }

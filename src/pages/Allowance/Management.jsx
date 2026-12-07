@@ -2,17 +2,21 @@ import AccountSectionSkeleton from "../../components/common/AccountSectionSkelet
 import { useCallback, useState } from "react";
 import { Link, useLocation, useOutletContext } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { LuHistory } from "react-icons/lu";
+import happySol from "../../assets/img/common/happySol.svg";
 import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import { fetchMyAccount } from "../../services/account";
 import { fetchRegularAllowance } from "../../services/allowance";
 import { readAllowanceRequests } from "../../services/allowance-requests";
 import { readAllowancePlans } from "../../services/allowance-plans";
 import { useResource } from "../../utils/useResource";
-import { AllowanceRequestRow, isChildAllowance } from "./AllowanceRequest";
+import { AllowanceRequestRow, availableFunds, isChildAllowance } from "./AllowanceRequest";
 import AllowancePlanHistory from "./AllowancePlanHistory";
 import RegularAllowanceCard from "../../components/Allowance/RegularAllowanceCard";
 import "../Investment/simulation/simulation.css";
 
 const pageSize = 20;
+const formatWon = new Intl.NumberFormat("ko-KR");
 
 export default function Management() {
   const child = useOutletContext();
@@ -31,17 +35,22 @@ export default function Management() {
   const regular = useResource(scope, regularLoad);
   const requests = useResource(scope + ":" + page, requestsLoad);
   const plans = useResource(scope + ":" + planPage, plansLoad);
+  const account = useResource(parentId == null ? null : String(parentId), fetchMyAccount);
+  const balance = availableFunds(account);
   const rows = (requests.data || []).filter((request) => isChildAllowance(request, child.id, parentId));
 
   return (
     <main className="paper-workspace parent-feature-page" lang="ko">
-      <ParentFeatureHeader title={child.name + "의 용돈 관리"} actions={
-        <Link className="paper-small-button" to="/allowance/history">지난 용돈</Link>
+      <ParentFeatureHeader title={child.name + "의 용돈 관리"} illustration={happySol} actions={
+        <Link className="parent-feature-row-link" to="/allowance/history"><LuHistory aria-hidden="true" />용돈 지급 기록</Link>
       } />
       {notice && <p className="paper-notice" role="status">{notice}</p>}
       <div className="parent-feature-boards">
-        <section className="paper-card" aria-labelledby="allowance-requests-heading">
-          <h2 id="allowance-requests-heading">용돈 요청</h2>
+        <section className="allowance-inbox" aria-labelledby="allowance-requests-heading">
+          <div className="allowance-inbox-head">
+            <h2 id="allowance-requests-heading">용돈 요청</h2>
+            {balance !== null && <p>지급 계좌 잔액 <strong>{formatWon.format(balance)}원</strong></p>}
+          </div>
           {requests.status === "loading" && !requests.data && <AccountSectionSkeleton label="용돈 요청을 확인 중이에요." />}
           {requests.status === "error" && <div className="paper-inline-state" role="alert">
             <p>용돈 요청을 불러오지 못했어요.</p>
@@ -50,7 +59,7 @@ export default function Management() {
           {requests.status === "ready" && !rows.length && <p className="paper-muted">표시할 용돈 요청이 없어요.</p>}
           <div className="paper-request-list">
             {rows.map((request) => (
-              <AllowanceRequestRow key={request.id} request={request} child={child} refresh={requests.refresh} showLink />
+              <AllowanceRequestRow key={request.id} request={request} child={child} account={account} refresh={requests.refresh} showLink />
             ))}
           </div>
           {(page > 0 || requests.data?.length === pageSize) && (

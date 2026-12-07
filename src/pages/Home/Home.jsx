@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  LuArrowRight, LuBell, LuCalendarDays, LuChevronRight, LuClipboardList,
-  LuCoins, LuGift, LuLineChart, LuSettings, LuTarget,
+  LuArrowRight, LuBell, LuCalendarDays, LuCheck, LuChevronRight, LuClipboardList,
+  LuCoins, LuGift, LuLineChart, LuSettings, LuTarget, LuUsers,
 } from "react-icons/lu";
 import Account from "../../components/common/Account";
 import profiles from "../../assets/data/profileImages";
+import smartMoli from "../../assets/img/common/smartMoli.svg";
 import { fetchChildManagementInfo } from "../../services/user";
 import { fetchMyAccount, setAccountType } from "../../store/reducers/Account/account";
 import { setActiveChild } from "../../store/reducers/Auth/user";
@@ -32,10 +33,10 @@ function policyValue(amount, unit) {
 
 function FamilyPicker({ family, children, child, onSelect }) {
   return (
-    <section className="paper-card parent-home-family" aria-labelledby="parent-home-family-title">
-      <div className="paper-between">
+    <section className="parent-home-family" aria-labelledby="parent-home-family-title">
+      <div className="parent-home-section-heading">
         <h2 id="parent-home-family-title">조회 자녀</h2>
-        <Link className="paper-inline-link parent-home-text-action" to="/mypage">가족 관리</Link>
+        <Link className="parent-home-text-action" to="/mypage"><LuUsers aria-hidden="true" />가족 관리</Link>
       </div>
       {family.status === "loading" && <p className="paper-muted" role="status">연결된 자녀를 확인 중이에요.</p>}
       {family.status === "error" && <div className="paper-inline-state" role="alert">
@@ -51,6 +52,7 @@ function FamilyPicker({ family, children, child, onSelect }) {
                 <img src={(profiles.find(({ id }) => String(id) === String(member.profileId)) || profiles[0]).src}
                   width="32" height="32" alt="" />
                 <span>{member.name}</span>
+                {child?.id === member.id && <LuCheck className="parent-home-child-check" aria-hidden="true" />}
               </button>
             </li>
           ))}
@@ -83,10 +85,10 @@ function FeatureLinks({ child, signedIn }) {
 function ChildPolicy({ child, resource }) {
   const policy = resource.data;
   return (
-    <section className="paper-card parent-home-policy" aria-labelledby="parent-home-policy-title">
-      <div className="paper-between">
+    <section className="parent-home-policy" aria-labelledby="parent-home-policy-title">
+      <div className="parent-home-section-heading">
         <h2 id="parent-home-policy-title">관리 조건</h2>
-        <Link className="paper-inline-link parent-home-text-action" to={"/mypage/child/" + child.id}>설정 보기</Link>
+        <Link className="parent-home-text-action" to={"/mypage/child/" + child.id}><LuSettings aria-hidden="true" />설정 보기</Link>
       </div>
       {resource.status === "loading" && !policy && <p className="paper-muted" role="status">관리 조건을 확인 중이에요.</p>}
       {resource.status === "error" && <div className="paper-inline-state" role="alert">
@@ -130,41 +132,37 @@ export default function Home() {
   return (
     <main className="paper-workspace parent-home" lang="ko">
       <header className="parent-home-header">
-        <div>
-          <Link to="/" className="paper-brand" aria-label="iSOL 홈">iSOL</Link>
-          <h1>보호자 홈</h1>
-        </div>
+        <Link to="/" className="paper-brand" aria-label="iSOL 홈">iSOL</Link>
         {signedIn && <nav aria-label="보호자 설정" className="parent-home-tools">
           <Link to="/notification"><LuBell aria-hidden="true" /><span>알림</span></Link>
           <Link to="/mypage"><LuSettings aria-hidden="true" /><span>마이페이지</span></Link>
         </nav>}
       </header>
+      <section className="parent-home-hero" aria-labelledby="parent-home-title">
+        <div className="parent-home-intro">
+          <div>
+            <h1 id="parent-home-title">보호자 홈</h1>
+            <p>아이의 용돈과 저축 생활을 함께 살펴봐요.</p>
+            {!signedIn && (
+              <div className="parent-home-actions">
+                <Link className="parent-home-primary" to="/login">로그인 <LuArrowRight aria-hidden="true" /></Link>
+                <Link className="parent-home-secondary" to="/signup">회원가입</Link>
+              </div>
+            )}
+          </div>
+          <img src={smartMoli} width="252" height="191" alt="" />
+        </div>
+        {signedIn && <Account onRetry={loadAccount} />}
+      </section>
       {signedIn ? (
         <>
-          <div className="parent-home-overview">
-            <FamilyPicker family={family} children={children} child={child} onSelect={(member) => dispatch(setActiveChild(member))} />
-            <Account onRetry={loadAccount} />
-          </div>
+          <FamilyPicker family={family} children={children} child={child} onSelect={(member) => dispatch(setActiveChild(member))} />
           <div className={"parent-home-content" + (child ? " has-policy" : "")}>
             <FeatureLinks child={child} signedIn />
             {child && <ChildPolicy child={child} resource={details} />}
           </div>
         </>
-      ) : (
-        <>
-          <section className="parent-home-welcome" aria-labelledby="parent-home-welcome-title">
-            <div>
-              <h2 id="parent-home-welcome-title">아이의 금융 생활 함께 보기</h2>
-              <p>용돈을 보내고 모의투자와 저축 목표를 확인해요.</p>
-            </div>
-            <div className="parent-home-actions">
-              <Link className="parent-home-primary" to="/login">로그인 <LuArrowRight aria-hidden="true" /></Link>
-              <Link className="parent-home-secondary" to="/signup">회원가입</Link>
-            </div>
-          </section>
-          <FeatureLinks signedIn={false} />
-        </>
-      )}
+      ) : <FeatureLinks signedIn={false} />}
     </main>
   );
 }

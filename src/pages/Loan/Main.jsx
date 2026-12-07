@@ -65,10 +65,7 @@ export default function Main() {
         <Link className="paper-small-button" to="/loan/history">지난 대출</Link>
       } />
       <section className="paper-card" aria-labelledby="loan-conditions">
-        <div className="paper-between parent-feature-row-head">
-          <h2 id="loan-conditions">대출 조건</h2>
-          <Link className="parent-feature-row-link" to="/loan/credit">신뢰도 안내 <LuChevronRight aria-hidden="true" /></Link>
-        </div>
+        <h2 id="loan-conditions">대출 조건</h2>
         {credit.status === "loading" && !credit.data && <AccountSectionSkeleton label="대출 조건을 확인 중이에요." />}
         {credit.status === "error" && <div className="paper-inline-state" role="alert">
           <p>대출 조건을 불러오지 못했어요.</p>
