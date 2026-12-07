@@ -49,7 +49,7 @@ export async function decideSimulationOrder(orderId, decision, key) {
 }
 
 export async function readLegacyProposal(proposalId, childId, signal) {
-  const detail = await read("/proposal/invest/" + encodeURIComponent(proposalId) + "/1", { csn: childId }, signal);
+  const detail = await read("/proposal/invest/" + encodeURIComponent(proposalId), { csn: childId }, signal);
   if (String(detail?.requestProposal?.id) !== proposalId || String(detail?.requestProposal?.childSn) !== childId) {
     throw new Error("선택한 자녀의 투자 제안을 확인할 수 없습니다.");
   }

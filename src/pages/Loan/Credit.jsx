@@ -73,42 +73,13 @@ const CreditScoreInfo = () => {
         <div tw="w-full mt-6">
           <h3 tw="text-2xl font-bold mb-3 text-gray-800">신뢰도 점수</h3>
           <ul>
-            <li tw="flex items-center mb-3">
-              <div tw="bg-green-200 text-green-800 font-semibold rounded-full w-20 h-8 flex items-center justify-center mr-3">
-                용돈
-              </div>
-              <p tw="text-gray-700">
-                용돈 조르기를 하면 1점이{" "}
-                <span tw="text-blue-500">떨어져요</span>
-              </p>
+            <li tw="flex items-start gap-3 mb-3">
+              <span tw="bg-yellow-200 text-yellow-800 font-semibold rounded-full px-3 py-1.5 shrink-0">미션</span>
+              <p tw="text-gray-700">보호자가 완료를 승인한 미션은 기본 신뢰도에 1점씩 반영돼요.</p>
             </li>
-            <li tw="flex items-center mb-3">
-              <div tw="bg-yellow-200 text-yellow-800 font-semibold rounded-full w-20 h-8 flex items-center justify-center mr-3">
-                미션
-              </div>
-              <p tw="text-gray-700">
-                미션을 수행하면 1점이 <span tw="text-red-500">올라요</span>
-              </p>
-            </li>
-            <li tw="flex items-center mb-3">
-              <div tw="bg-pink-200 text-pink-800 font-semibold rounded-full w-20 h-8 flex items-center justify-center mr-3">
-                대출
-              </div>
-              <p tw="text-gray-700">
-                대출을 모두 상환하면 5점이 <span tw="text-red-500">올라요</span>
-              </p>
-            </li>
-            <li tw="flex items-center mb-3">
-              <div tw="bg-purple-200 text-purple-800 font-semibold rounded-full w-20 h-8 flex items-center justify-center mr-3">
-                투자
-              </div>
-              <p tw="text-gray-700">
-                전체 수익률이 +10%가 되면 5점이{" "}
-                <span tw="text-red-500">올라요</span>
-                <br />
-                전체 수익률이 -10%가 되면 5점이{" "}
-                <span tw="text-blue-500">떨어져요</span>
-              </p>
+            <li tw="flex items-start gap-3">
+              <span tw="bg-pink-200 text-pink-800 font-semibold rounded-full px-3 py-1.5 shrink-0">대출</span>
+              <p tw="text-gray-700">자녀의 대출 신청 금리에는 완납한 대출 1건당 신뢰도 5점이 반영돼요.</p>
             </li>
           </ul>
         </div>
