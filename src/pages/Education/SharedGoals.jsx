@@ -25,13 +25,16 @@ function SavingsGoal({ goal }) {
         <h2>{goal.title}</h2>
         {hasProgress && progress === goal.targetWon && <span className="paper-badge">목표 달성</span>}
       </div>
-      {hasProgress && <progress aria-label={goal.title + " 진행률"} max={goal.targetWon} value={progress} />}
-      <dl className="paper-transfer-details">
-        <div><dt>모은 금액</dt><dd>{won(goal.savedWon)}</dd></div>
-        <div><dt>목표 금액</dt><dd>{won(goal.targetWon)}</dd></div>
+      <div className="shared-goal-progress">
+        <p>모은 금액</p>
+        <strong>{won(goal.savedWon)}</strong>
+        <p>목표 {won(goal.targetWon)}</p>
+        {hasProgress && <progress aria-label={goal.title + " 진행률"} max={goal.targetWon} value={progress} />}
+      </div>
+      {(goal.weeklyWon != null || targetDate) && <dl className="shared-goal-figures">
         {goal.weeklyWon != null && <div><dt>매주 저축 계획</dt><dd>{won(goal.weeklyWon)}</dd></div>}
         {targetDate && <div><dt>목표 날짜</dt><dd><time dateTime={targetDate}>{fullDateLabel(targetDate)}</time></dd></div>}
-      </dl>
+      </dl>}
     </article>
   );
 }

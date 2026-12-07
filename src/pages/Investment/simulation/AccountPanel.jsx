@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { LuChevronRight } from "react-icons/lu";
 import { decideSimulationOrder, readSimulationAccount, simulationError } from "../../../services/simulation";
 import { formatMoney, formatPrice, formatTime, orderStatus, settledActivity } from "./investment-model";
 import { requestKey } from "../../../utils/requestKey";
@@ -92,16 +93,20 @@ function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orde
   );
 }
 
-function Holdings({ positions }) {
+function Holdings({ positions, childId }) {
   return (
     <section className="paper-card" aria-labelledby="parent-holdings-title">
       <h2 id="parent-holdings-title">모의 보유 종목</h2>
       {positions.length ? (
-        <ul className="paper-rows">
+        <ul className="paper-holdings">
           {positions.map((position) => (
-            <li key={position.instrumentId} className="paper-between">
-              <div><Link className="paper-inline-link" to={"/invest?" + new URLSearchParams({ view: "market", instrument: position.instrumentId })}>{position.name}</Link><p className="paper-muted">{position.quantity}주 · {position.currency}</p></div>
-              <div className="paper-right"><strong>{formatPrice(position.averagePrice, position.currency)}</strong><p className="paper-muted">평균 가격</p></div>
+            <li key={position.instrumentId}>
+              <Link to={"/invest?" + new URLSearchParams({ view: "market", instrument: position.instrumentId, childId })}
+                aria-label={position.name + " 시세 보기"}>
+                <span><strong>{position.name}</strong><small>{position.quantity}주 · {position.currency}</small></span>
+                <span><strong>{formatPrice(position.averagePrice, position.currency)}</strong><small>평균 매입가</small></span>
+                <LuChevronRight aria-hidden="true" />
+              </Link>
             </li>
           ))}
         </ul>
@@ -175,7 +180,7 @@ export default function AccountPanel({ child, view, approvalKeys, orderId }) {
         <div className="paper-account-columns">
           <OrderQueue orders={account.orders} childName={child.name} refresh={resource.refresh}
             refreshing={resource.status === "loading"} approvalKeys={approvalKeys} orderId={orderId} />
-          <Holdings positions={account.positions} />
+          <Holdings positions={account.positions} childId={child.id} />
         </div>
       )}
       <nav className="paper-history-links" aria-label="기존 투자 내역">
