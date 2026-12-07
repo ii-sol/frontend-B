@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { LuRefreshCw } from "react-icons/lu";
 import { readInstrument, readInstruments, readMarketData, simulationError } from "../../../services/simulation";
-import { formatPrice, formatTime, sourceLabel } from "./investment-model";
+import { formatChange, formatMarketCap, formatPrice, formatTime, sourceLabel } from "./investment-model";
 import FinancialChart from "./FinancialChart";
 import { useResource } from "../../../utils/useResource";
 import StockMark from "./StockMark";
 import MarketLoading from "./MarketLoading";
 
 const pageSize = 24;
+const markets = [["", "전체"], ["KR", "국내"], ["US", "미국"]];
+const assetTypes = [["", "전체"], ["STOCK", "주식"], ["ETF", "ETF"]];
+const sorts = [["marketCap", "시가총액순"], ["name", "종목명순"]];
 
 function Choices({ label, values, value, onChange }) {
   return (
@@ -61,20 +66,54 @@ function OrderBook({ book, currency, timezone }) {
   );
 }
 
+function PriceChange({ item, label, currency }) {
+  const change = formatChange(item, currency);
+  return change && (
+    <p className="paper-price-change" data-direction={change.direction}>
+      {label} <strong>{change.amount} ({change.percent})</strong>
+    </p>
+  );
+}
+
+function SessionQuote({ resource, currency }) {
+  const phase = resource.data?.phase;
+  const quote = resource.data?.quote;
+  if (resource.status === "error") return <p role="status" className="paper-muted">시간외 시세를 불러오지 못했어요.</p>;
+  if (!quote || resource.status !== "ready") {
+    return (phase === "PRE" || phase === "AFTER") && <p className="paper-muted">확인된 시간외 시세가 없어요.</p>;
+  }
+  return (
+    <div className="paper-session-quote" aria-label="시간외 시세">
+      <span>{phase === "CLOSED" ? "최근 조회한 시간외 시세" : quote.session === "PRE" ? "프리마켓" : "애프터마켓"}</span>
+      <strong className="paper-session-price">{formatPrice(quote.price, currency)}</strong>
+      <PriceChange item={quote} currency={currency} label={quote.reference === "REGULAR_PRICE" ? "정규장 종가 대비" : "전일 종가 대비"} />
+      <p className="paper-source">
+        {quote.referencePrice != null && <>기준가 {formatPrice(quote.referencePrice, currency)} · </>}
+        {sourceLabel(quote.source)} · {quote.delayed ? "지연 · " : ""}
+        {quote.source === "MERITZ_REST_MINUTE" && "1분봉 · "}
+        {quote.observedAt ? "관측" : "조회"} {formatTime(quote.observedAt || quote.receivedAt, "America/New_York")} (미 동부)
+      </p>
+    </div>
+  );
+}
+
 function MarketDetail({ instrument, section }) {
   const [interval, setInterval] = useState("1d");
   const [active, setActive] = useState("chart");
   const { id, currency, market } = instrument;
   const timezone = market === "US" ? "America/New_York" : "Asia/Seoul";
   const quoteLoad = useCallback((signal) => readMarketData(id, "quote", undefined, signal), [id]);
+  const extendedLoad = useCallback((signal) => readMarketData(id, "extended-quote", undefined, signal), [id]);
   const candleLoad = useCallback((signal) => readMarketData(id, "candles", { interval }, signal), [id, interval]);
   const orderBookLoad = useCallback((signal) => readMarketData(id, "order-book", undefined, signal), [id]);
-  const quote = useResource(id, quoteLoad);
+  const quote = useResource(id, quoteLoad, true);
+  const extended = useResource(market === "US" ? id : null, extendedLoad);
   const candles = useResource(active === "chart" ? id + ":" + interval : null, candleLoad);
   const orderBook = useResource(active === "book" ? id : null, orderBookLoad);
 
   function refresh() {
     quote.refresh();
+    if (market === "US") extended.refresh();
     if (active === "chart") candles.refresh();
     else orderBook.refresh();
   }
@@ -89,16 +128,27 @@ function MarketDetail({ instrument, section }) {
             <p className="paper-muted">{instrument.symbol} · {market === "US" ? "미국" : "국내"} · {currency}{instrument.assetType === "ETF" ? " · ETF" : ""}</p>
           </div>
         </div>
-        <button className="paper-small-button" type="button" onClick={refresh}>시세 새로고침</button>
+        <button className="paper-small-button paper-market-refresh" type="button" onClick={refresh}
+          disabled={quote.status === "loading"} aria-label="시세 새로고침" title="시세 새로고침">
+          <LuRefreshCw aria-hidden="true" />
+        </button>
       </div>
-      <MarketResult resource={quote} label="현재가를" loadingVariant="quote">
-        {(item) => (
-          <div className="paper-quote">
-            <strong>{formatPrice(item.price, currency)}</strong>
-            <p className="paper-source">{[sourceLabel(item.source), item.delayed ? "지연 시세" : "조회 시세", formatTime(item.receivedAt, timezone)].filter(Boolean).join(" · ")}</p>
-          </div>
-        )}
-      </MarketResult>
+      {quote.data && (
+        <div className="paper-quote">
+          <span className="paper-muted">{market === "US" ? "정규장 시세" : "현재가"}</span>
+          <strong className="paper-quote-price">{formatPrice(quote.data.price, currency)}</strong>
+          <PriceChange item={quote.data} label="전일 대비" currency={currency} />
+          {quote.data.previousClose != null && <p className="paper-muted">전일 종가 {formatPrice(quote.data.previousClose, currency)}</p>}
+          <p className="paper-source">
+            {sourceLabel(quote.data.source)} · {quote.data.delayed ? "지연 시세 · " : ""}
+            조회 {formatTime(quote.data.receivedAt)} (한국)
+          </p>
+        </div>
+      )}
+      {(!quote.data || quote.status === "error") && (
+        <MarketResult resource={quote} label="현재가를" loadingVariant="quote">{() => null}</MarketResult>
+      )}
+      {market === "US" && <SessionQuote resource={extended} currency={currency} />}
       <Choices label="시세 화면" values={[["chart", "차트"], ["book", "호가"]]} value={active} onChange={setActive} />
       {active === "chart" ? (
         <>
@@ -125,24 +175,27 @@ function MarketDetail({ instrument, section }) {
 }
 
 export default function MarketPanel({ instrumentId, onSelect }) {
-  const [input, setInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [market, setMarket] = useState("");
-  const [assetType, setAssetType] = useState("");
-  const [page, setPage] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") || "";
+  const market = markets.some(([value]) => value === params.get("market")) ? params.get("market") : "";
+  const assetType = assetTypes.some(([value]) => value === params.get("assetType")) ? params.get("assetType") : "";
+  const sort = params.get("sort") === "name" ? "name" : "marketCap";
+  const [input, setInput] = useState({ query, value: query });
+  const [paging, setPaging] = useState(null);
+  const searchKey = JSON.stringify([query, market, assetType, sort]);
+  const page = paging?.key === searchKey ? paging.page : 0;
   const [retainedInstrument, setRetainedInstrument] = useState(null);
   const requestedInstrument = useRef(null);
   const detailSection = useRef(null);
   const search = useCallback(
     (signal) => readInstruments({
       q: query || undefined, market: market || undefined, assetType: assetType || undefined,
-      offset: pageSize * page, limit: pageSize + 1,
+      sort, offset: pageSize * page, limit: pageSize + 1,
     }, signal),
-    [query, market, assetType, page],
+    [query, market, assetType, sort, page],
   );
-  const list = useResource(JSON.stringify([query, market, assetType, page]), search);
+  const list = useResource(searchKey + ":" + page, search);
   const visible = (list.data || []).slice(0, pageSize);
-  const ranked = visible.some((instrument) => /^[1-9]\d*$/.test(instrument.marketCapKrw ?? ""));
   const found = (list.data || []).find(({ id }) => id === instrumentId)
     || (retainedInstrument?.id === instrumentId ? retainedInstrument : null);
   const findInstrument = useCallback((signal) => readInstrument(instrumentId, signal), [instrumentId]);
@@ -157,6 +210,16 @@ export default function MarketPanel({ instrumentId, onSelect }) {
     if (window.matchMedia("(max-width: 730px)").matches) detailSection.current?.focus();
   }, [instrument]);
 
+  function changeFilter(key, value) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setPaging(null);
+    setParams(next);
+  }
+
+  const searchInput = input.query === query ? input.value : query;
+
   return (
     <div className="paper-market">
       <section className="paper-card paper-market-list" aria-labelledby="paper-market-title">
@@ -166,21 +229,18 @@ export default function MarketPanel({ instrumentId, onSelect }) {
         </div>
         <form className="paper-search" onSubmit={(event) => {
           event.preventDefault();
-          setQuery(input.trim());
-          setPage(0);
+          changeFilter("q", searchInput.trim());
         }}>
-          <input value={input} onChange={(event) => setInput(event.target.value)} aria-label="종목명 또는 티커" maxLength={80} type="search" placeholder="종목명 또는 티커" />
+          <input value={searchInput} onChange={(event) => setInput({ query, value: event.target.value })} aria-label="종목명 또는 티커" maxLength={80} type="search" placeholder="종목명 또는 티커" />
           <button className="paper-primary" type="submit">검색</button>
         </form>
-        <Choices label="시장" values={[["", "전체"], ["KR", "국내"], ["US", "미국"]]} value={market} onChange={(value) => {
-          setMarket(value);
-          setPage(0);
-        }} />
-        <Choices label="자산 종류" values={[["", "전체"], ["STOCK", "주식"], ["ETF", "ETF"]]} value={assetType} onChange={(value) => {
-          setAssetType(value);
-          setPage(0);
-        }} />
-        {ranked && <p className="paper-muted">{query ? "일치 종목 우선 · 시가총액순" : "시가총액순"}</p>}
+        <Choices label="시장" values={markets} value={market} onChange={(value) => changeFilter("market", value)} />
+        <Choices label="자산 종류" values={assetTypes} value={assetType} onChange={(value) => changeFilter("assetType", value)} />
+        <Choices label="종목 정렬" values={sorts} value={sort} onChange={(value) => changeFilter("sort", value)} />
+        {sort === "marketCap" && (
+          <p className="paper-muted">{assetType === "ETF" ? "ETF는 종목명순으로 보여요." : "시가총액은 원화 기준이에요. 금액이 없는 종목은 뒤에 보여요."}</p>
+        )}
+        {query && <p className="paper-muted">검색어와 일치하는 종목이 먼저 보여요.</p>}
         <MarketResult resource={list} label="종목을" loadingVariant="list">
           {(items) => items.length ? (
             <ul className="paper-stock-list">
@@ -196,7 +256,12 @@ export default function MarketPanel({ instrumentId, onSelect }) {
                   }}>
                     <StockMark instrument={item} />
                     <span><strong>{item.name}</strong><span className="paper-muted">{item.symbol} · {item.market === "US" ? "미국" : "국내"}</span></span>
-                    {item.assetType === "ETF" && <span className="paper-badge">ETF</span>}
+                    <span className="paper-stock-trailing">
+                      {item.assetType === "ETF" && <span className="paper-badge">ETF</span>}
+                      {sort === "marketCap" && formatMarketCap(item.marketCapKrw) && (
+                        <span className="paper-muted">{formatMarketCap(item.marketCapKrw)}</span>
+                      )}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -205,9 +270,9 @@ export default function MarketPanel({ instrumentId, onSelect }) {
         </MarketResult>
         {(page > 0 || (list.data?.length ?? 0) > pageSize) && (
           <div className="paper-between paper-pagination" role="group" aria-label="종목 검색 페이지">
-            <button type="button" className="paper-small-button" disabled={page === 0 || list.status === "loading"} onClick={() => setPage((current) => current - 1)}>이전</button>
+            <button type="button" className="paper-small-button" disabled={page === 0 || list.status === "loading"} onClick={() => setPaging({ key: searchKey, page: page - 1 })}>이전</button>
             <span className="paper-muted" aria-live="polite">{page + 1}페이지</span>
-            <button type="button" className="paper-small-button" disabled={(list.data?.length ?? 0) <= pageSize} onClick={() => setPage((current) => current + 1)}>다음</button>
+            <button type="button" className="paper-small-button" disabled={(list.data?.length ?? 0) <= pageSize} onClick={() => setPaging({ key: searchKey, page: page + 1 })}>다음</button>
           </div>
         )}
       </section>

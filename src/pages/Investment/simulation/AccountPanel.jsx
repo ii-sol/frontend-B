@@ -6,6 +6,15 @@ import { formatMoney, formatPrice, formatTime, orderStatus, settledActivity } fr
 import { requestKey } from "../../../utils/requestKey";
 import { useResource } from "../../../utils/useResource";
 
+function PriceCondition({ order }) {
+  if (order.limitPrice == null) return null;
+  return (
+    <p className="paper-order-condition">
+      {order.side === "BUY" ? "매수 상한" : "매도 하한"} <strong>{formatPrice(order.limitPrice, order.currency)}</strong>
+    </p>
+  );
+}
+
 function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orderId }) {
   const [draft, setDraft] = useState(null);
   const [pending, setPending] = useState(false);
@@ -48,7 +57,7 @@ function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orde
       {!orderId && !requests.length && <p className="paper-muted">승인을 기다리는 모의 주문이 없습니다.</p>}
       {orderId && !target && <p className="paper-muted">해당 모의 주문을 확인할 수 없어요.</p>}
       {target && !requests.length && <div className="paper-between paper-order-row">
-        <div><strong>{target.name}</strong><p className="paper-muted">{target.side === "BUY" ? "매수" : "매도"} · {target.quantity}주</p></div>
+        <div><strong>{target.name}</strong><p className="paper-muted">{target.side === "BUY" ? "매수" : "매도"} · {target.quantity}주</p><PriceCondition order={target} /></div>
         <span className="paper-badge">{orderStatus(target.status)}</span>
       </div>}
       <ul className="paper-rows">
@@ -58,6 +67,7 @@ function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orde
               <div>
                 <strong>{order.name}</strong>
                 <p className="paper-muted">{order.side === "BUY" ? "매수" : "매도"} · {order.quantity}주 · {order.currency}</p>
+                <PriceCondition order={order} />
                 {order.approvalExpiresAt && <p className="paper-muted">승인 기한 <time dateTime={order.approvalExpiresAt}>{formatTime(order.approvalExpiresAt)}</time></p>}
               </div>
               <strong>{formatMoney(order.total, order.currency)}</strong>
@@ -76,6 +86,7 @@ function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orde
         <div className="paper-confirm" role="group" aria-label="모의 주문 처리 확인">
           <strong>{draft.decision === "APPROVE" ? "모의 주문 승인 확인" : "모의 주문 거절 확인"}</strong>
           <p>{childName} · {draft.order.name} · {draft.order.side === "BUY" ? "매수" : "매도"} {draft.order.quantity}주 · {formatMoney(draft.order.total, draft.order.currency)}</p>
+          <PriceCondition order={draft.order} />
           <div className="paper-order-actions">
             <button className="paper-small-button" type="button" disabled={pending} onClick={() => {
               setDraft(null);

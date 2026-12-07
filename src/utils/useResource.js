@@ -2,7 +2,7 @@ import { useEffect, useReducer, useState } from "react";
 
 const idle = { status: "idle", data: null, error: null };
 
-export function useResource(key, load) {
+export function useResource(key, load, retainOnError = false) {
   const [revision, refresh] = useReducer((value) => value + 1, 0);
   const [snapshot, setSnapshot] = useState(null);
 
@@ -22,11 +22,15 @@ export function useResource(key, load) {
         if (!signal.aborted) setSnapshot({ key, status: "ready", data, error: null });
       },
       (error) => {
-        if (!signal.aborted) setSnapshot({ key, status: "error", data: null, error });
+        if (!signal.aborted) {
+          setSnapshot((previous) => ({
+            key, status: "error", data: retainOnError && previous?.key === key ? previous.data : null, error,
+          }));
+        }
       },
     );
     return () => controller.abort();
-  }, [key, load, revision]);
+  }, [key, load, revision, retainOnError]);
 
   const visible = key === null ? idle : snapshot?.key === key ? snapshot : { ...idle, status: "loading" };
   return { ...visible, refresh };

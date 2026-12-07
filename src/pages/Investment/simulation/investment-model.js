@@ -6,6 +6,10 @@ const orderStatuses = {
   CANCELLED: "취소",
   EXPIRED: "만료",
 };
+const marketCapFormat = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
+const percentChangeFormat = new Intl.NumberFormat("ko-KR", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+});
 
 export function formatMoney(amount, currency) {
   return formatCurrency(amount, currency);
@@ -15,8 +19,22 @@ export function formatPrice(amount, currency) {
   return formatCurrency(amount, currency, currency === "USD" ? 4 : 0);
 }
 
+export function formatMarketCap(amount) {
+  return /^[1-9]\d*$/.test(amount ?? "") ? marketCapFormat.format(amount) + "원" : "";
+}
+
+export function formatChange({ changeAmount, changePercent }, currency) {
+  const amount = formatPrice(changeAmount, currency);
+  if (amount === "—" || !/^-?\d+(\.\d+)?$/.test(String(changePercent))) return null;
+  return {
+    amount: (Number(changeAmount) > 0 ? "+" : "") + amount,
+    percent: percentChangeFormat.format(changePercent) + "%",
+    direction: Math.sign(Number(changeAmount)),
+  };
+}
+
 export function sourceLabel(source) {
-  return source === "MERITZ_REST" ? "메리츠증권" : source;
+  return ["MERITZ_REST", "MERITZ_REST_MINUTE", "MERITZ_REST_AFTER"].includes(source) ? "메리츠증권" : source;
 }
 
 function formatCurrency(amount, currency, maximumFractionDigits) {

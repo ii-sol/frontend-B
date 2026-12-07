@@ -172,6 +172,7 @@
 .paper-stock-row strong, .paper-stock-row .paper-muted { display: block; overflow-wrap: anywhere; }
 .paper-stock-row strong { font-weight: 670; }
 .paper-stock-row .paper-badge { margin-left: auto; }
+.paper-stock-trailing { display: grid; justify-items: end; margin-inline-start: auto; min-width: 0; text-align: end; font-variant-numeric: tabular-nums; }
 .paper-pagination { margin-top: 9px; }
 .paper-stock-mark { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 32px; height: 32px; overflow: hidden; flex: 0 0 auto; border: 1px solid var(--paper-line); border-radius: 9px; background: #eef2f8; color: #435773; }
 .paper-stock-mark-image { background: #fff; }
@@ -182,8 +183,17 @@
 .paper-instrument-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .paper-instrument-name .paper-stock-mark { width: 38px; height: 38px; }
 .paper-instrument-name h2 { line-height: 1.25; overflow-wrap: anywhere; }
-.paper-quote { margin: 10px 0; }
-.paper-quote strong { font-size: clamp(20px, 6vw, 31px); font-weight: 750; font-variant-numeric: tabular-nums; }
+.paper-market-refresh { display: grid; place-items: center; }
+.paper-market-refresh svg { width: 18px; height: 18px; }
+.paper-quote { display: grid; gap: 4px; margin: 10px 0; }
+.paper-quote-price { font-size: clamp(23px, 6vw, 33px); font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.paper-price-change { display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 13px; color: var(--paper-muted); font-variant-numeric: tabular-nums; }
+.paper-price-change[data-direction="1"] strong { color: #a42949; }
+.paper-price-change[data-direction="-1"] strong { color: #255fa2; }
+.paper-session-quote { display: grid; gap: 4px; margin-block: 12px; padding: 11px 13px; border: 1px solid #d8e3f6; border-radius: 13px; background: #f1f5ff; font-size: 13px; }
+.paper-session-price { font-size: clamp(17px, 4vw, 23px); font-weight: 730; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.paper-session-quote .paper-source { margin: 0; }
+.paper-order-condition { display: flex; flex-wrap: wrap; gap: 3px 7px; color: var(--paper-blue); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 .paper-book-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 8px; }
 .paper-book { width: 100%; table-layout: fixed; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
