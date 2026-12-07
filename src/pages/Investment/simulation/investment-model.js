@@ -29,12 +29,17 @@ function formatCurrency(amount, currency, maximumFractionDigits) {
 }
 
 export function formatTime(value, timezone = "Asia/Seoul") {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "—";
+  const time = instantMillis(value);
+  if (!Number.isFinite(time)) return "—";
   return new Intl.DateTimeFormat("ko-KR", {
     timeZone: timezone, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(date);
+  }).format(time);
+}
+
+export function instantMillis(value) {
+  if (typeof value === "number") return Math.abs(value) < 1e12 ? value * 1000 : value;
+  if (value instanceof Date) return value.getTime();
+  return typeof value === "string" ? Date.parse(value) : NaN;
 }
 
 export function orderStatus(value) {

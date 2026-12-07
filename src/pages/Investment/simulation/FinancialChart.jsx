@@ -5,6 +5,7 @@ import {
 import {
   CandlestickSeries, ColorType, HistogramSeries, LineSeries, TickMarkType, createChart,
 } from "lightweight-charts";
+import { instantMillis } from "./investment-model";
 import "./MarketChart.css";
 
 const UP = "#b62c47";
@@ -16,10 +17,12 @@ const changeFormat = new Intl.NumberFormat("ko-KR", {
 const recentRanges = [20, 60, 120];
 const navigationKeys = ["ArrowLeft", "ArrowRight", "Home", "End", "Escape"];
 
-function tradingTime(time) {
-  if (time == null || typeof time !== "object") return time;
-  const { year, month, day } = time;
-  return [year, month, day].map((value, index) => String(value).padStart(index === 0 ? 4 : 2, "0")).join("-");
+function tradingTime(value) {
+  if (typeof value === "string") return value;
+  const parts = Array.isArray(value) ? value : [value?.year, value?.month, value?.day];
+  return parts.length === 3 && parts.every(Number.isInteger)
+    ? parts.map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0")).join("-")
+    : "";
 }
 
 function priceNumber(value) {
@@ -31,10 +34,11 @@ function normalizeCandles(items, intraday) {
   if (!Array.isArray(items)) return [];
   for (const item of items) {
     if (!item) continue;
-    const millis = Date.parse(intraday ? item.startsAt : item.tradingDate);
+    const date = intraday ? "" : tradingTime(item.tradingDate);
+    const millis = intraday ? instantMillis(item.startsAt) : Date.parse(date);
     if (!Number.isFinite(millis)) continue;
-    const time = intraday ? Math.floor(millis / 1000) : item.tradingDate;
-    if (!intraday && new Date(millis).toISOString().slice(0, 10) !== time) continue;
+    if (!intraday && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(millis).toISOString().slice(0, 10) !== date)) continue;
+    const time = intraday ? Math.floor(millis / 1000) : date;
     const [open, high, low, close] = [item.open, item.high, item.low, item.close].map(priceNumber);
     if (![open, high, low, close].every((value) => Number.isFinite(value) && value > 0)
       || high < Math.max(open, close) || low > Math.min(open, close)) continue;
