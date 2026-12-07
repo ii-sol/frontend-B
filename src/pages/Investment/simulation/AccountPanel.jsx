@@ -5,12 +5,13 @@ import { formatMoney, formatPrice, formatTime, orderStatus, settledActivity } fr
 import { requestKey } from "../../../utils/requestKey";
 import { useResource } from "../../../utils/useResource";
 
-function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys }) {
+function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys, orderId }) {
   const [draft, setDraft] = useState(null);
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState(null);
   const requestInFlight = useRef(false);
-  const requests = orders.filter(({ status }) => status === "AWAITING_APPROVAL");
+  const target = orderId ? orders.find(({ id }) => id === orderId) : null;
+  const requests = orders.filter(({ status, id }) => status === "AWAITING_APPROVAL" && (!orderId || id === orderId));
   const canConfirm = draft && requests.some((item) => item.id === draft.order.id && item.canDecide === true);
 
   async function confirm() {
@@ -40,10 +41,15 @@ function OrderQueue({ orders, childName, refresh, refreshing, approvalKeys }) {
   return (
     <section className="paper-card" aria-labelledby="parent-approval-title">
       <div className="paper-between">
-        <h2 id="parent-approval-title">승인 대기</h2>
-        <span className="paper-badge">{requests.length}건</span>
+        <h2 id="parent-approval-title">{orderId ? "모의 주문 요청" : "승인 대기"}</h2>
+        {!orderId && <span className="paper-badge">{requests.length}건</span>}
       </div>
-      {!requests.length && <p className="paper-muted">승인을 기다리는 모의 주문이 없습니다.</p>}
+      {!orderId && !requests.length && <p className="paper-muted">승인을 기다리는 모의 주문이 없습니다.</p>}
+      {orderId && !target && <p className="paper-muted">해당 모의 주문을 확인할 수 없어요.</p>}
+      {target && !requests.length && <div className="paper-between paper-order-row">
+        <div><strong>{target.name}</strong><p className="paper-muted">{target.side === "BUY" ? "매수" : "매도"} · {target.quantity}주</p></div>
+        <span className="paper-badge">{orderStatus(target.status)}</span>
+      </div>}
       <ul className="paper-rows">
         {requests.map((order) => (
           <li key={order.id} className="paper-order-row">
@@ -139,7 +145,7 @@ function Activity({ account }) {
   );
 }
 
-export default function AccountPanel({ child, view, approvalKeys }) {
+export default function AccountPanel({ child, view, approvalKeys, orderId }) {
   const load = useCallback((signal) => readSimulationAccount(child.id, signal), [child.id]);
   const resource = useResource(child.id, load);
   const account = resource.data;
@@ -167,7 +173,8 @@ export default function AccountPanel({ child, view, approvalKeys }) {
       </section>
       {view === "activity" ? <Activity account={account} /> : (
         <div className="paper-account-columns">
-          <OrderQueue orders={account.orders} childName={child.name} refresh={resource.refresh} refreshing={resource.status === "loading"} approvalKeys={approvalKeys} />
+          <OrderQueue orders={account.orders} childName={child.name} refresh={resource.refresh}
+            refreshing={resource.status === "loading"} approvalKeys={approvalKeys} orderId={orderId} />
           <Holdings positions={account.positions} />
         </div>
       )}

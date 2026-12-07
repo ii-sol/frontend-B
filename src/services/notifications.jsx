@@ -16,3 +16,9 @@ export async function deleteNoti(id) {
   const { data } = await baseInstance.delete(path);
   if (data?.success !== true) throw new Error("Notification deletion was not confirmed");
 }
+
+export async function markNotiRead(id) {
+  const { data } = await baseInstance.patch("/notifications/" + encodeURIComponent(id) + "/read");
+  if (data?.success !== true) throw new Error("Notification read was not confirmed");
+  return data.response?.readAt ?? new Date().toISOString();
+}

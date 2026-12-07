@@ -6,6 +6,7 @@ import {
   LuCoins, LuGift, LuLineChart, LuSettings, LuTarget, LuUsers,
 } from "react-icons/lu";
 import Account from "../../components/common/Account";
+import HomePendingRequests from "../../components/Notification/HomePendingRequests";
 import profiles from "../../assets/data/profileImages";
 import smartMoli from "../../assets/img/common/smartMoli.svg";
 import { fetchChildManagementInfo } from "../../services/user";
@@ -108,6 +109,8 @@ export default function Home() {
   const dispatch = useDispatch();
   const signedIn = isLogin();
   const viewer = useSelector((state) => state.user.userInfo?.sn);
+  const unread = useSelector((state) => state.noti.owner === String(viewer)
+    ? state.noti.noti.filter(({ readAt }) => !readAt).length : 0);
   const selected = useSelector((state) => state.user.selectedChildSn);
   const family = useLinkedChildren(signedIn ? viewer : null);
   const children = family.data || [];
@@ -134,7 +137,11 @@ export default function Home() {
       <header className="parent-home-header">
         <Link to="/" className="paper-brand" aria-label="iSOL 홈">iSOL</Link>
         {signedIn && <nav aria-label="보호자 설정" className="parent-home-tools">
-          <Link to="/notification"><LuBell aria-hidden="true" /><span>알림</span></Link>
+          <Link to="/notification" aria-describedby={unread ? "guardian-unread-notice" : undefined}>
+            <LuBell aria-hidden="true" /><span>알림</span>
+            {unread > 0 && <><span className="notification-home-badge" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>
+              <span hidden id="guardian-unread-notice">안 읽은 알림 {unread}건</span></>}
+          </Link>
           <Link to="/mypage"><LuSettings aria-hidden="true" /><span>마이페이지</span></Link>
         </nav>}
       </header>
@@ -156,6 +163,7 @@ export default function Home() {
       </section>
       {signedIn ? (
         <>
+          <HomePendingRequests viewer={viewer} />
           <FamilyPicker family={family} children={children} child={child} onSelect={(member) => dispatch(setActiveChild(member))} />
           <div className={"parent-home-content" + (child ? " has-policy" : "")}>
             <FeatureLinks child={child} signedIn />

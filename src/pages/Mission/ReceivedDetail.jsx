@@ -3,6 +3,7 @@ import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom
 import { useSelector } from "react-redux";
 import { LuListChecks } from "react-icons/lu";
 import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import MissionReview from "../../components/Mission/MissionReview";
 import { acceptMissionRequest, fetchMissionDetail } from "../../services/mission";
 import { useResource } from "../../utils/useResource";
 import { normalizeNumber } from "../../utils/normalizeNumber";
@@ -32,6 +33,7 @@ export default function ReceivedDetail() {
   const mission = resource.data;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState("");
   const inFlight = useRef(false);
 
   async function decide(answer) {
@@ -50,14 +52,20 @@ export default function ReceivedDetail() {
     }
   }
 
+  async function review(item, answer) {
+    await acceptMissionRequest({ id: item.id, childSn: child.serial, parentsSn: parentSn, answer });
+    setNotice(answer ? "미션을 완료 처리했어요." : "미션을 다시 진행 중으로 바꿨어요.");
+    resource.refresh();
+  }
+
   return (
     <main className="paper-workspace parent-feature-page" lang="ko">
-      <ParentFeatureHeader title="미션 요청" actions={
+      <ParentFeatureHeader title={mission?.status === 6 ? "미션 완료 확인" : "미션 요청"} actions={
         <Link className="parent-feature-row-link" to="/mission"><LuListChecks aria-hidden="true" />미션 목록</Link>
       } />
       <section className="paper-card">
         {!validId && <p>미션 번호를 확인해 주세요.</p>}
-        {resource.status === "loading" && <p role="status">미션을 확인 중이에요.</p>}
+        {resource.status === "loading" && !mission && <p role="status">미션을 확인 중이에요.</p>}
         {resource.status === "error" && <div className="paper-inline-state" role="alert">
           <p>미션 요청을 불러오지 못했어요.</p>
           <button className="paper-small-button" type="button" onClick={resource.refresh}>다시 시도</button>
@@ -73,9 +81,12 @@ export default function ReceivedDetail() {
             {mission.status === 1 ? <div className="paper-order-actions">
               <button className="paper-small-button" type="button" disabled={saving} onClick={() => decide(false)}>거절</button>
               <button className="paper-primary" type="button" disabled={saving} onClick={() => decide(true)}>수락</button>
-            </div> : <p className="paper-muted">응답을 기다리는 미션이 아니에요.</p>}
+            </div> : mission.status === 6
+              ? <MissionReview mission={mission} onDecision={review} refreshing={resource.status !== "ready"} initiallyOpen />
+              : !notice && <p className="paper-muted">응답을 기다리는 미션이 아니에요.</p>}
           </>
         )}
+        {notice && <p className="paper-notice" role="status">{notice}</p>}
         {error && <p className="paper-error" role="alert">{error}</p>}
       </section>
     </main>

@@ -41,6 +41,11 @@
 .parent-home-text-action { padding: 5px 10px; color: #245e88; background: #edf7fc; border-color: #dcecf5; font-size: 13px; }
 .parent-home-text-action:hover { background: #dceff9; }
 .parent-home-text-action svg { font-size: 15px; }
+.parent-home-notifications { display: grid; gap: 10px; padding: clamp(12px, 2.5vw, 20px); border: 1px solid #d0e6f5; border-radius: 22px; background: #eef8ff; }
+.parent-home-notification-title { display: flex; align-items: center; gap: 7px; }
+.parent-home-notification-title span { padding: 3px 7px; border-radius: 20px; background: #dceef9; color: #255c84; font-size: 13px; font-weight: 720; }
+.parent-home-notification-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.parent-home-notification-list .notification-item { min-width: 0; }
 .parent-home-family { display: grid; gap: 8px; border-bottom: 1px solid var(--paper-line); padding-bottom: 14px; }
 .parent-home-children { display: flex; flex-wrap: wrap; gap: 8px; }
 .parent-home-children li { min-width: 0; max-width: 100%; }

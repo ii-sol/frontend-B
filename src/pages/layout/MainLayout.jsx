@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect } from "react";
 import SolCharacter from "../../assets/img/common/character/character_sol.svg";
 import { Outlet, useLocation, useMatches } from "react-router-dom";
-import FetchSSE from "../../utils/FetchSSE";
+import NotificationFeed from "../../components/Notification/NotificationFeed";
 
 export default function MainLayout() {
   const matches = useMatches();
@@ -17,7 +17,7 @@ export default function MainLayout() {
   return (
     <div className="isol-route-frame">
       <a className="isol-skip-link" href="#isol-route-content">본문으로 이동</a>
-      <FetchSSE />
+      <NotificationFeed />
       <div className="isol-route-content" id="isol-route-content" tabIndex={-1}>
         <Suspense fallback={<RouteSkeleton />}>
           <Outlet />
