@@ -248,9 +248,12 @@ const SubmitButton = styled.button`
   border-radius: 12px;
   background: #245bac;
   color: #fff;
+  font: inherit;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
 
+  &:hover:not(:disabled) { background: #1a488f; }
   &:disabled { background: #e7eef9; color: #546c8e; cursor: default; }
 `;
 
