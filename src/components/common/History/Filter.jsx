@@ -1,98 +1,56 @@
-import React, { useState, useEffect } from "react";
-import tw from "twin.macro";
+import React, { useEffect } from "react";
 import { styled } from "styled-components";
 import { useLocation } from "react-router-dom";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setStatus } from "../../../store/reducers/common/history";
 
-const Filter = () => {
-  const location = useLocation();
-  const dispatch = useDispatch();
-  const [options, setOptions] = useState([]);
-  const [selectedOption, setSelectedOption] = useState(null);
-
-  useEffect(() => {
-    if (location.pathname === "/invest/history") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "수락", status: 1 },
-        { label: "대기", status: 2 },
-        { label: "거절", status: 3 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else if (location.pathname === "/invest/tradehistory") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "구매", status: 1 },
-        { label: "판매", status: 2 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else if (location.pathname === "/allowance/history") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "조르기", status: 1 },
-        { label: "정기용돈", status: 2 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else if (location.pathname === "/allowance/irregular/history") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "완료", status: 1 },
-        { label: "취소", status: 2 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else if (location.pathname === "/mission/history") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "완료", status: 1 },
-        { label: "취소", status: 2 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else if (location.pathname === "/loan/history") {
-      const newOptions = [
-        { label: "전체", status: 0 },
-        { label: "완료", status: 4 },
-        { label: "거절", status: 5 },
-      ];
-      setOptions(newOptions);
-      setSelectedOption(newOptions[0]);
-    } else {
-    }
-  }, [location.pathname]);
-
-  const handleOptionClick = (option) => {
-    dispatch(setStatus(option.status));
-    setSelectedOption(option);
-  };
-
-  return (
-    <Container>
-      {options.map((option) => (
-        <Button key={option.status} selected={selectedOption?.status === option.status} onClick={() => handleOptionClick(option)}>
-          {option.label}
-        </Button>
-      ))}
-    </Container>
-  );
+const filters = {
+  "/invest/history": [[0, "전체"], [1, "수락"], [2, "대기"], [3, "거절"]],
+  "/invest/tradehistory": [[0, "전체"], [1, "구매"], [2, "판매"]],
+  "/allowance/history": [[0, "전체"], [1, "일시 용돈"], [2, "정기 용돈"]],
+  "/allowance/irregular/history": [[0, "전체"], [1, "완료"], [2, "취소"]],
+  "/mission/history": [[0, "전체"], [1, "완료"], [2, "취소"]],
+  "/loan/history": [[0, "전체"], [4, "완료"], [5, "거절"]],
 };
 
-export default Filter;
+export default function Filter() {
+  const { pathname } = useLocation();
+  const dispatch = useDispatch();
+  const status = useSelector((state) => state.history.status);
+  const options = filters[pathname];
 
-const Container = styled.div`
-  ${tw`flex gap-3 mb-4`}
+  useEffect(() => {
+    dispatch(setStatus(0));
+  }, [dispatch, pathname]);
+
+  if (!options) return null;
+  return (
+    <Options role="group" aria-label="기록 상태 필터">
+      {options.map(([value, label]) => (
+        <Button key={value} type="button" aria-pressed={status === value} onClick={() => dispatch(setStatus(value))}>
+          {label}
+        </Button>
+      ))}
+    </Options>
+  );
+}
+
+const Options = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
 `;
 
 const Button = styled.button`
-  ${tw`px-3.5 py-1.5 rounded-[5px] border-none`}
-  box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.25);
+  min-height: 44px;
+  padding: 7px 13px;
+  border: 1px solid #d5e4f2;
+  border-radius: 12px;
+  background: #fff;
+  color: #405f85;
+  font-size: 14px;
+  font-weight: 670;
 
-  ${({ selected }) => selected && tw`bg-[#154B9B] text-[#FFFFFF]`}
-  ${({ selected }) => !selected && tw`bg-[#FFFFFF] text-[#949494]`}
-  font-size:15px;
-  font-weight: 400;
+  &:hover { background: #f0f7ff; }
+  &[aria-pressed="true"] { border-color: #a5c6ec; background: #e7f2ff; color: #1b4a86; }
 `;

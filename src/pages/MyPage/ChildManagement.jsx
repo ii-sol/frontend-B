@@ -1,11 +1,9 @@
 import React, { useCallback, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import tw from "twin.macro";
 import { styled } from "styled-components";
 import * as S from "../../styles/GlobalStyles";
-import { FiEdit2 } from "react-icons/fi";
-import { FiSave } from "react-icons/fi";
+import { FiEdit2, FiSave } from "react-icons/fi";
 import { deleteChild } from "../../services/user";
 import { removeChild } from "../../store/reducers/Auth/user";
 import { fetchChildManagementInfo, fetchUserInfo, updateChildManagementInfo } from "../../services/user";
@@ -13,10 +11,17 @@ import { useLinkedChildren } from "../../utils/useLinkedChildren";
 import { useResource } from "../../utils/useResource";
 import availableProfiles from "../../assets/data/profileImages";
 
-import { normalizeNumber } from "../../utils/normalizeNumber";
+import { formatMoneyInput, readMoneyInput } from "../../utils/moneyInput";
 
 import Header from "~/components/common/Header";
 import ChildProfile from "~/components/MyPage/ChildProfile";
+
+const limitUnitWon = 10_000;
+const maxLimitWon = 8_300_000 * limitUnitWon;
+const limitFields = [
+  { name: "investLimit", label: "주문당 투자 상한액" },
+  { name: "loanLimit", label: "신청당 대출 상한액" },
+];
 
 export default function ChildManagement() {
   const { id } = useParams();
@@ -75,15 +80,36 @@ function ChildSettings({ child }) {
     }
   }
 
-  function handleSaveClick() {
-    const { baseRate, investLimit, loanLimit } = edit;
-    const fields = [baseRate, investLimit, loanLimit];
-    if (fields.some((value) => String(value).trim() === "" || !Number.isFinite(Number(value)) || Number(value) < 0)) {
-      setMessage({ error: true, text: "금리와 한도를 올바르게 입력해 주세요." });
+  function startEditing() {
+    setMessage(null);
+    setEdit({
+      baseRate: String(current.baseRate),
+      investLimit: String(current.investLimit * limitUnitWon),
+      loanLimit: String(current.loanLimit * limitUnitWon),
+    });
+  }
+
+  function handleSave(event) {
+    event.preventDefault();
+    if (!edit || locked.current) return;
+    const baseRate = Number(edit.baseRate);
+    if (!edit.baseRate || !Number.isFinite(baseRate) || baseRate < 0 || baseRate > 100) {
+      setMessage({ error: true, text: "기준금리를 0%부터 100% 사이로 입력해 주세요." });
+      return;
+    }
+    const investWon = Number(edit.investLimit);
+    const loanWon = Number(edit.loanLimit);
+    if (limitFields.some(({ name }) => !edit[name] || Number(edit[name]) > maxLimitWon || Number(edit[name]) % limitUnitWon !== 0)) {
+      setMessage({ error: true, text: `한도는 0원부터 ${formatMoneyInput(maxLimitWon)}원까지 10,000원 단위로 입력해 주세요.` });
       return;
     }
     update(async () => {
-      await updateChildManagementInfo({ childSn, baseRate: Number(baseRate), investLimit: Number(investLimit), loanLimit: Number(loanLimit) });
+      const investLimit = investWon / limitUnitWon;
+      const loanLimit = loanWon / limitUnitWon;
+      const saved = await updateChildManagementInfo({ childSn, baseRate, investLimit, loanLimit });
+      if (saved?.investLimit !== investLimit || saved?.loanLimit !== loanLimit || Math.fround(saved.baseRate) !== Math.fround(baseRate)) {
+        throw new Error("저장한 설정을 확인하지 못했어요.");
+      }
       setEdit(null);
       setMessage({ error: false, text: "관리 조건을 변경했어요." });
       resource.refresh();
@@ -99,9 +125,9 @@ function ChildSettings({ child }) {
     });
   }
 
-  function handleInputChange({ target: { name, value } }) {
-    const valid = name === "baseRate" ? /^\d*\.?\d*$/.test(value) : /^\d*$/.test(value);
-    if (valid) setEdit((previous) => ({ ...previous, [name]: value }));
+  function updateField(name, value) {
+    setEdit((previous) => ({ ...previous, [name]: value }));
+    setMessage(null);
   }
 
   if (resource.status === "error") return <Feedback role="alert">
@@ -113,43 +139,56 @@ function ChildSettings({ child }) {
   const profile = availableProfiles.find(({ id }) => id === (person.profileId || child.profileId)) || availableProfiles[0];
   const childInfo = { ...person, name: child.name, src: profile.src };
   const isEditing = Boolean(edit);
-  const formData = edit || current;
 
   return (
     <S.StepWrapper>
-        <ChildProfile childInfo={childInfo} />
+      <ChildProfile childInfo={childInfo} />
+      <SettingsForm onSubmit={handleSave} aria-labelledby="child-settings-heading">
         <Management>
-          <S.Phrase>아이 관리</S.Phrase>
+          <h2 id="child-settings-heading">대출·투자 조건</h2>
           {isEditing ? (
-            <ManagementButton type="button" aria-label="관리 조건 저장" disabled={saving} onClick={handleSaveClick}>
-              <FiSave size={18} aria-hidden="true" /> 저장
-            </ManagementButton>
+            <ManagementActions>
+              <ManagementButton type="button" disabled={saving} onClick={() => { setEdit(null); setMessage(null); }}>취소</ManagementButton>
+              <ManagementButton type="submit" aria-label="관리 조건 저장" $primary disabled={saving}>
+                <FiSave size={17} aria-hidden="true" /> {saving ? "저장 중" : "저장"}
+              </ManagementButton>
+            </ManagementActions>
           ) : (
-            <ManagementButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={() => setEdit(current)}>
-              <FiEdit2 size={18} aria-hidden="true" /> 수정
+            <ManagementButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={startEditing}>
+              <FiEdit2 size={17} aria-hidden="true" /> 수정
             </ManagementButton>
           )}
         </Management>
-        <ManagementDetails>
-          <DetailItem>
-            <DetailLabel>기준금리</DetailLabel>
-            {isEditing ? <DetailInput type="text" aria-label="기준금리" name="baseRate" value={formData.baseRate} onChange={handleInputChange} /> : <DetailValue>{formData.baseRate} %</DetailValue>}
-          </DetailItem>
-          <DetailItem>
-            <DetailLabel>주문당 투자상한액 (만원)</DetailLabel>
-            {isEditing ? (
-              <DetailInput type="text" aria-label="주문당 투자상한액 (만원)" name="investLimit" value={formData.investLimit} onChange={handleInputChange} />
-            ) : (
-              <DetailValue>{normalizeNumber(formData.investLimit)}만원</DetailValue>
-            )}
-          </DetailItem>
-          <DetailItem>
-            <DetailLabel>신청당 대출상한액 (만원)</DetailLabel>
-            {isEditing ? <DetailInput type="text" aria-label="신청당 대출상한액 (만원)" name="loanLimit" value={formData.loanLimit} onChange={handleInputChange} /> : <DetailValue>{normalizeNumber(formData.loanLimit)}만원</DetailValue>}
-          </DetailItem>
-        </ManagementDetails>
-        {message && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
-        <DeleteButton type="button" disabled={saving} onClick={handleDeleteClick}>아이 연결 삭제</DeleteButton>
+        {isEditing ? <ManagementDetails>
+          <EditField>
+            <label htmlFor="child-policy-base-rate">기준금리</label>
+            <InputGroup>
+              <DetailInput id="child-policy-base-rate" type="text" inputMode="decimal" value={edit.baseRate} disabled={saving}
+                onChange={(event) => {
+                  const value = event.target.value.replace(",", ".");
+                  if (/^\d*\.?\d*$/.test(value)) updateField("baseRate", value);
+                }} />
+              <span aria-hidden="true">%</span>
+            </InputGroup>
+          </EditField>
+          {limitFields.map(({ name, label }) => <EditField key={name}>
+            <label htmlFor={`child-policy-${name}`}>{label} (원)</label>
+            <InputGroup>
+              <DetailInput id={`child-policy-${name}`} type="text" inputMode="numeric" value={formatMoneyInput(edit[name])}
+                disabled={saving} aria-describedby="child-policy-limit-unit" onChange={(event) => updateField(name, readMoneyInput(event.target))} />
+              <span aria-hidden="true">원</span>
+            </InputGroup>
+          </EditField>)}
+          <LimitHint id="child-policy-limit-unit">한도는 10,000원 단위로 입력할 수 있어요.</LimitHint>
+        </ManagementDetails> : <PolicySummary>
+          <div><dt>기준금리</dt><dd>{current.baseRate} %</dd></div>
+          {limitFields.map(({ name, label }) => <div key={name}>
+            <dt>{label}</dt><dd>{formatMoneyInput(current[name] * limitUnitWon)}원</dd>
+          </div>)}
+        </PolicySummary>}
+        {message && (message.error ? <Feedback role="alert">{message.text}</Feedback> : <Saved role="status">{message.text}</Saved>)}
+      </SettingsForm>
+      <DeleteButton type="button" disabled={saving} onClick={handleDeleteClick}>아이 연결 삭제</DeleteButton>
     </S.StepWrapper>
   );
 }
@@ -180,54 +219,94 @@ const Feedback = styled.div`
 `;
 
 const Management = styled.div`
-  ${tw`
-  flex
-  items-center
-  justify-between
-  `}
-`;
-
-const ManagementDetails = styled.div`
-  ${tw`
-  flex
-  flex-col
-  gap-4
-  p-7
-  rounded-lg
-  shadow-md
-  `}
-  font-size: 18px;
-  font-weight: 700;
-  background-color: #f4f9ff;
-`;
-
-const DetailItem = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 10px;
+
+  h2 { margin: 0; font-size: 18px; font-weight: 750; }
 `;
 
-const DetailLabel = styled.span`
-  ${tw`
-  font-medium
-  `}
+const ManagementActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 `;
 
-const DetailValue = styled.span`
-  ${tw`
-  `}
+const SettingsForm = styled.form`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 18px;
+  padding: clamp(12px, 4vw, 21px);
+  border: 1px solid #d4e6f6;
+  border-radius: 18px;
+  background: #eef7ff;
+`;
+
+const ManagementDetails = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+`;
+
+const PolicySummary = styled.dl`
+  margin: 0;
+  display: grid;
+  gap: 7px;
+
+  > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; border-radius: 11px; background: #fff; }
+  dt { font-size: 14px; color: #435e7f; }
+  dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+`;
+
+const EditField = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  label { font-size: 14px; font-weight: 650; }
+`;
+
+const InputGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline-end: 12px;
+  border: 1px solid #c3d9ef;
+  border-radius: 11px;
+  background: #fff;
+  color: #425c7d;
+  &:focus-within { outline: 2px solid #2d66aa; outline-offset: 1px; }
 `;
 
 const DetailInput = styled.input`
-  box-sizing: border-box;
-  width: min(100%, 170px);
+  flex: 1;
+  min-width: 0;
+  width: 0;
   min-height: 44px;
-  padding: 6px 8px;
-  border: 1px solid #ccd9eb;
-  border-radius: 7px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  color: #17345d;
+  background: transparent;
   font: inherit;
+  font-variant-numeric: tabular-nums;
+  &:focus-visible { outline: none; }
+`;
+
+const LimitHint = styled.p`
+  margin: 0;
+  color: #435e7f;
+  font-size: 13px;
+`;
+
+const Saved = styled.p`
+  margin: 0;
+  padding: 10px;
+  border-radius: 10px;
+  color: #1b6149;
+  background: #e2f6eb;
 `;
 
 const ManagementButton = styled.button`
@@ -238,14 +317,14 @@ const ManagementButton = styled.button`
   min-width: 44px;
   min-height: 44px;
   padding: 6px 12px;
-  border: 1px solid #dce6f3;
-  border-radius: 9px;
-  background: #fff;
-  color: #174985;
+  border: 1px solid ${({ $primary }) => $primary ? "#2f60a3" : "#d3e4f4"};
+  border-radius: 11px;
+  background: ${({ $primary }) => $primary ? "#3269af" : "#fff"};
+  color: ${({ $primary }) => $primary ? "#fff" : "#174985"};
   font-size: 14px;
   font-weight: 700;
 
-  &:hover:not(:disabled) { background: #eef4ff; }
+  &:hover:not(:disabled) { background: ${({ $primary }) => $primary ? "#275898" : "#e0effe"}; }
 `;
 
 const DeleteButton = styled.button`

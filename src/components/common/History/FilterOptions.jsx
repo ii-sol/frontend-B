@@ -18,10 +18,8 @@ const months = [
   "12월",
 ];
 
-const FilterOptions = ({ onClose }) => {
+const FilterOptions = ({ onClose, currentYear, currentMonth }) => {
   const dispatch = useDispatch();
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth();
   const year = useSelector((state) => state.history.year);
   const month = useSelector((state) => state.history.month);
   const [yearState, setYearState] = useState(year);
@@ -44,6 +42,7 @@ const FilterOptions = ({ onClose }) => {
           type="button"
           aria-label="이전 해"
           onClick={() => handleYearChange(-1)}
+          disabled={yearState <= 1000}
         >
           {"<"}
         </YearButton>
@@ -64,7 +63,7 @@ const FilterOptions = ({ onClose }) => {
             type="button"
             onClick={() => handleMonthClick(i)}
             aria-pressed={yearState === year && month - 1 === i}
-            disabled={yearState === currentYear && i > currentMonth}
+            disabled={yearState === currentYear && i + 1 > currentMonth}
           >
             {m}
           </MonthButton>

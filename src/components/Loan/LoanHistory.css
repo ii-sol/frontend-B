@@ -1,0 +1,5 @@
+.loan-history-page { max-width: 64rem; margin-inline: auto; padding: 14px clamp(10px, 4vw, 29px) 32px; }
+.loan-history-header { display: grid; gap: 10px; margin: 0 0 14px; }
+.loan-history-header h1 { color: #183a66; font-size: clamp(25px, 6vw, 34px); font-weight: 750; letter-spacing: -.03em; }
+.loan-history-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.loan-history-error { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px; border-radius: 12px; background: #fceef1; color: #823749; }

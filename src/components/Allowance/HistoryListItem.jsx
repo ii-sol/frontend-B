@@ -10,7 +10,7 @@ import RequestCardP from "~/components/Allowance/RequestCardP";
 import RegularAllowanceHistoryCard from "~/components/Allowance/RegularAllowanceHistoryCard";
 
 import CardImg from "~/assets/img/Allowance/allowanceRequest.svg";
-import EmptyImage from "~/assets/img/common/empty.svg";
+import EmptyState from "~/components/common/EmptyState";
 
 const HistoryListItem = () => {
   const dispatch = useDispatch();
@@ -56,10 +56,7 @@ const HistoryListItem = () => {
         ) : (
           <>
             {filteredData.length === 0 ? (
-              <EmptyState>
-                <Img src={EmptyImage} alt="No data" />
-                <EmptyText>용돈 내역이 없어요</EmptyText>
-              </EmptyState>
+              <EmptyState>용돈 내역이 없어요</EmptyState>
             ) : (
               <S.CardContainer>{filteredData.map((item) => renderItem(item))}</S.CardContainer>
             )}
@@ -76,19 +73,6 @@ const Container = styled.div``;
 
 const List = styled.ul`
   ${tw`list-none p-0`}
-`;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%;
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
 `;
 
 const LoadingState = styled.div`

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { LuChevronRight, LuPlus } from "react-icons/lu";
+import happySol from "../../assets/img/common/happySol.svg";
 import MissionReview from "../../components/Mission/MissionReview";
 import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
 import { acceptMissionRequest, fetchOngoingMissions, fetchPendingMissions } from "../../services/mission";
@@ -34,9 +35,9 @@ function MissionGroup({ title, rows, empty, onDecision, refreshing }) {
                 <p className="paper-muted">{deadline ? "완료일 " + deadline : "완료일 미지정"}</p>
                 <strong className="parent-feature-value">{won.format(mission.price)}원</strong>
               </div>
-              {mission.status === 1 && (
+              {mission.status !== 6 && (
                 <Link className="parent-feature-row-link" to={"/mission/request/receive/" + mission.id} aria-label={mission.content + " 상세"}>
-                  미션 요청 상세 <LuChevronRight aria-hidden="true" />
+                  {mission.status === 1 ? "미션 요청 상세" : "미션 상세"} <LuChevronRight aria-hidden="true" />
                 </Link>
               )}
               {mission.status === 6 && <MissionReview mission={mission} onDecision={onDecision} refreshing={refreshing} />}
@@ -62,7 +63,9 @@ export default function Mission() {
   const [ongoing = [], pending = []] = resource.data || [];
   const [notice, setNotice] = useState("");
   const belongsToChild = (mission) => String(mission.childSn) === child.id && String(mission.parentsSn) === String(parent);
-  const requests = pending.filter(belongsToChild).filter(({ status }) => status === 1 || status === 2).reverse();
+  const requests = pending.filter(belongsToChild).slice().reverse();
+  const received = requests.filter(({ status }) => status === 1);
+  const sent = requests.filter(({ status }) => status === 2);
   const reviews = ongoing.filter(belongsToChild).filter(({ status }) => status === 6);
   const active = ongoing.filter(belongsToChild).filter(({ status }) => status === 3).sort((a, b) =>
     (Date.parse(a.dueDate) || Infinity) - (Date.parse(b.dueDate) || Infinity)
@@ -76,7 +79,7 @@ export default function Mission() {
 
   return (
     <main className="paper-workspace parent-feature-page" lang="ko">
-      <ParentFeatureHeader title={child.name + "의 미션 관리"} actions={<>
+      <ParentFeatureHeader title={child.name + "의 미션 관리"} illustration={happySol} actions={<>
         <Link className="paper-small-button" to="/mission/history">지난 미션</Link>
         <Link className="paper-primary" to="/mission/create"><LuPlus aria-hidden="true" />미션 요청하기</Link>
       </>} />
@@ -91,9 +94,12 @@ export default function Mission() {
           <div className="parent-feature-stack">
             <MissionGroup title="완료 확인" rows={reviews} empty="확인할 완료 미션이 없어요."
               onDecision={decide} refreshing={resource.status !== "ready"} />
-            <MissionGroup title="응답 대기" rows={requests} empty="응답을 기다리는 미션이 없어요." />
+            <MissionGroup title="받은 미션 요청" rows={received} empty="받은 미션 요청이 없어요." />
           </div>
-          <MissionGroup title="진행 중" rows={active} empty="진행 중인 미션이 없어요." />
+          <div className="parent-feature-stack">
+            <MissionGroup title="보낸 미션" rows={sent} empty="자녀의 응답을 기다리는 미션이 없어요." />
+            <MissionGroup title="진행 중" rows={active} empty="진행 중인 미션이 없어요." />
+          </div>
         </div>
       )}
     </main>

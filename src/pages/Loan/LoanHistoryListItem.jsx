@@ -1,106 +1,52 @@
-import React, { useEffect, useState } from "react";
-import tw from "twin.macro";
-import styled from "styled-components";
-import * as S from "../../styles/GlobalStyles";
-import EmptyImage from "~/assets/img/common/empty.svg";
-import LoanHistoryCard from "../../components/Loan/LoanHistoryCard";
+import React, { useCallback } from "react";
 import { useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
-import { baseInstance } from "../../services/api.jsx";
+import AccountSectionSkeleton from "~/components/common/AccountSectionSkeleton";
+import EmptyState from "~/components/common/EmptyState";
+import LoanHistoryCard from "~/components/Loan/LoanHistoryCard";
+import { baseInstance } from "../../services/api";
+import { useResource } from "../../utils/useResource";
 
-const LoanHistoryListItem = () => {
-  const [data, setData] = useState([]);
-  const status = useSelector((state) => state.history.status);
-  const year = useSelector((state) => state.history.year);
-  const month = useSelector((state) => state.history.month);
-  const selectedChildSn = useSelector((state) => state.user.selectedChildSn);
-  const navigate = useNavigate();
+const monthFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" });
+const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium" });
 
-  useEffect(() => {
-    const fetchLoanData = async () => {
-      try {
-        const response = await baseInstance.get(`/loan/${selectedChildSn}`);
-        const data = response.data;
+function dateLabel(value) {
+  const date = value ? new Date(value) : null;
+  return date && Number.isFinite(date.getTime()) ? dateFormat.format(date) : null;
+}
 
-        if (data.success) {
-          // Filter data by status
-          const filteredByStatus = data.response.filter(
-            (item) => item.status === 4 || item.status === 5
-          );
+export default function LoanHistoryListItem() {
+  const { status, year, month } = useSelector((state) => state.history);
+  const viewer = useSelector((state) => state.user.userInfo?.sn);
+  const childId = useSelector((state) => state.user.selectedChildSn);
+  const load = useCallback(async (signal) => {
+    const { data } = await baseInstance.get(`/loan/${childId}`, { signal });
+    if (!data?.success || !Array.isArray(data.response)) throw new Error("Invalid loan history");
+    return data.response;
+  }, [childId]);
+  const { data, error, refresh } = useResource(viewer && childId ? `${viewer}:${childId}` : null, load);
+  const selectedMonth = year + "-" + String(month).padStart(2, "0");
+  const history = (data || []).filter((item) => {
+    if ((item.status !== 4 && item.status !== 5) || (status !== 0 && status !== item.status)) return false;
+    const date = new Date(item.createDate);
+    return Number.isFinite(date.getTime()) && monthFormat.format(date) === selectedMonth;
+  });
 
-          // Further filter data by the selected status, year, and month
-          const filteredData = filteredByStatus.filter((item) => {
-            const itemDate = new Date(item.createDate);
-            const isSameYear = itemDate.getFullYear() === year;
-            const isSameMonth = itemDate.getMonth() === month - 1;
-            const isMatchingStatus = status === 0 || item.status == status; // Assuming status 0 means all statuses
-
-            return isSameYear && isSameMonth && isMatchingStatus;
-          });
-
-          setData(filteredData);
-        } else {
-          console.error("Failed to fetch data:", data.error);
-        }
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      }
-    };
-
-    fetchLoanData();
-  }, [status, year, month]);
-
-  const handleProgress = (loanId) => {
-    navigate(`/loan/detailOnGoing/${loanId}`);
-  };
-
-  const renderItem = (item) => (
-    <LoanHistoryCard
-      key={item.id}
-      status={item.status.toString()}
-      title={item.title}
-      createDate={new Date(item.createDate).toLocaleDateString()}
-      dueDate={new Date(item.dueDate).toLocaleDateString()}
-      amount={item.amount.toString()}
-      onClick={() => handleProgress(item.id)}
-    />
+  if (error) return (
+    <div className="loan-history-error" role="alert">
+      <p>대출 기록을 불러오지 못했어요.</p>
+      <button className="isol-back-link" type="button" onClick={refresh}>다시 조회</button>
+    </div>
   );
-
+  if (!data) return <AccountSectionSkeleton label="대출 기록을 확인 중이에요." />;
+  if (!history.length) return <EmptyState>선택한 달에 해당하는 대출 기록이 없어요.</EmptyState>;
   return (
-    <Container>
-      <List>
-        {data.length === 0 ? (
-          <EmptyState>
-            <Img src={EmptyImage} alt="No data" />
-            <EmptyText>대출 신청 내역이 없어요</EmptyText>
-          </EmptyState>
-        ) : (
-          <S.CardContainer>
-            {data.map((item) => renderItem(item))}
-          </S.CardContainer>
-        )}
-      </List>
-    </Container>
+    <ul className="loan-history-list" aria-label="대출 기록">
+      {history.map((loan) => (
+        <li key={loan.id}>
+          <LoanHistoryCard status={loan.status} title={loan.title} amount={loan.amount}
+            to={"/loan/detailOnGoing/" + loan.id} createDate={dateLabel(loan.createDate) || "날짜 미확인"} dueDate={dateLabel(loan.dueDate)} />
+        </li>
+      ))}
+    </ul>
   );
-};
-
-export default LoanHistoryListItem;
-
-const Container = styled.div``;
-
-const List = styled.ul`
-  ${tw`list-none p-0`}
-`;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%;
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
-`;
+}

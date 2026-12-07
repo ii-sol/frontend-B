@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { LuListChecks } from "react-icons/lu";
+import { LuListChecks, LuSend } from "react-icons/lu";
 import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
 import MissionReview from "../../components/Mission/MissionReview";
 import { acceptMissionRequest, fetchMissionDetail } from "../../services/mission";
@@ -10,6 +10,7 @@ import { normalizeNumber } from "../../utils/normalizeNumber";
 import "../Investment/simulation/simulation.css";
 
 const time = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZone: "Asia/Seoul" });
+const statuses = { 1: "보호자 응답 대기", 2: "자녀 응답 대기", 3: "진행 중", 4: "완료", 5: "취소", 6: "완료 확인 대기" };
 
 function formatDate(date) {
   const value = date ? new Date(date) : null;
@@ -72,10 +73,13 @@ export default function ReceivedDetail() {
         </div>}
         {mission && (
           <>
-            <h2>{child.name}의 미션</h2>
+            <div className="paper-between parent-feature-row-head">
+              <h2>{child.name}의 미션</h2>
+              <span className="paper-badge">{statuses[mission.status] ?? "상태 확인 중"}</span>
+            </div>
             <dl className="paper-transfer-details">
               <div><dt>미션 내용</dt><dd>{mission.content}</dd></div>
-              <div><dt>보상 금액</dt><dd>{normalizeNumber(mission.price)}원</dd></div>
+              <div><dt>약속한 보상</dt><dd>{normalizeNumber(mission.price)}원</dd></div>
               <div><dt>미션 마감일</dt><dd>{formatDate(mission.dueDate)}</dd></div>
             </dl>
             {mission.status === 1 ? <div className="paper-order-actions">
@@ -83,7 +87,10 @@ export default function ReceivedDetail() {
               <button className="paper-primary" type="button" disabled={saving} onClick={() => decide(true)}>수락</button>
             </div> : mission.status === 6
               ? <MissionReview mission={mission} onDecision={review} refreshing={resource.status !== "ready"} initiallyOpen />
-              : !notice && <p className="paper-muted">응답을 기다리는 미션이 아니에요.</p>}
+              : mission.status === 4 && <div className="parent-feature-actions">
+                <p className="paper-muted">약속한 보상은 계좌 송금에서 보낼 수 있어요.</p>
+                <Link className="parent-feature-row-link" to="/account/select"><LuSend aria-hidden="true" />보상 송금</Link>
+              </div>}
           </>
         )}
         {notice && <p className="paper-notice" role="status">{notice}</p>}

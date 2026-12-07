@@ -27,6 +27,13 @@ export function isCalendarDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+export function normalizeSeoulDate(value) {
+  if (isCalendarDate(value)) return value;
+  if (typeof value !== "number" && (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(value))) return "";
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? seoulCalendarDate(date) : "";
+}
+
 export function isCalendarMonth(value) {
   return /^[1-9]\d{3}-(?:0[1-9]|1[0-2])$/.test(value);
 }

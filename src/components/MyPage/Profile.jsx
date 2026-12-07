@@ -3,22 +3,19 @@ import { styled } from "styled-components";
 import { FiEdit2 } from "react-icons/fi";
 import { updateUserInfo } from "../../services/user";
 import BirthDatePicker from "../../pages/Auth/BirthDatePicker";
-import { isCalendarDate, todayInSeoul } from "../../pages/Activity/calendarDate";
+import { isCalendarDate, normalizeSeoulDate, todayInSeoul } from "../../pages/Activity/calendarDate";
 import profiles from "../../assets/data/profileImages";
 
 const fields = [["name", "이름"], ["birthDate", "생년월일"], ["phoneNum", "휴대전화 번호"]];
 
 export default function Profile({ userInfo }) {
   const fieldId = useId();
-  const [saved, setSaved] = useState(() => {
-    const birth = new Date(userInfo.birthDate ?? "");
-    return {
-      name: userInfo.name ?? "",
-      birthDate: Number.isFinite(birth.getTime()) ? birth.toISOString().slice(0, 10) : "",
-      phoneNum: userInfo.phoneNum ?? "",
-      profileId: userInfo.profileId,
-    };
-  });
+  const [saved, setSaved] = useState(() => ({
+    name: userInfo.name ?? "",
+    birthDate: normalizeSeoulDate(userInfo.birthDate),
+    phoneNum: userInfo.phoneNum ?? "",
+    profileId: userInfo.profileId,
+  }));
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [issue, setIssue] = useState("");

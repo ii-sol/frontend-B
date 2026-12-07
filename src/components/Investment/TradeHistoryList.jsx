@@ -3,7 +3,7 @@ import tw from "twin.macro";
 import { styled } from "styled-components";
 import * as S from "../../styles/GlobalStyles";
 import { useSelector } from "react-redux";
-import EmptyImage from "~/assets/img/common/empty.svg";
+import EmptyState from "~/components/common/EmptyState";
 import { normalizeNumber } from "../../utils/normalizeNumber";
 import { fetchInvestHistory } from "../../services/invest";
 import { groupDataByDatetwo } from "../../utils/groupDataByDatetwo";
@@ -58,10 +58,7 @@ const TradeHistoryList = () => {
   return (
     <Container>
       {Object.keys(groupedData).length === 0 ? (
-        <EmptyState>
-          <Img src={EmptyImage} alt="No data" />
-          <EmptyText>거래 내역이 없어요</EmptyText>
-        </EmptyState>
+        <EmptyState>거래 내역이 없어요</EmptyState>
       ) : (
         <div>
           <DetailDiv
@@ -116,19 +113,6 @@ const TradeHistoryList = () => {
 export default TradeHistoryList;
 
 const Container = styled.div``;
-
-const EmptyState = styled.div`
-  ${tw`flex flex-col items-center justify-center h-full mt-20`}
-`;
-
-const Img = styled.img`
-  ${tw`h-auto mb-4`}
-  width: 40%;
-`;
-
-const EmptyText = styled.div`
-  ${tw`text-2xl`}
-`;
 
 const DateGroup = styled.div`
   ${tw`mb-9`}

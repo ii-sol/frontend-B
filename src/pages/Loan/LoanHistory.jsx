@@ -1,29 +1,17 @@
 import React from "react";
-import { styled } from "styled-components";
-import { useDispatch } from "react-redux";
-import Header from "~/components/common/Header";
+import { Link } from "react-router-dom";
+import { LuArrowLeft } from "react-icons/lu";
 import HistoryFilter from "~/components/common/History/HistoryFilter";
-import { MdArrowBackIos } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
+import "~/components/Loan/LoanHistory.css";
 
-const LoanHistory = () => {
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-
+export default function LoanHistory() {
   return (
-    <Container>
-      <Header
-        left={<MdArrowBackIos />}
-        title={"빌려준 기록"}
-        onLeftClick={() => {
-          navigate("/loan/main");
-        }}
-      />
+    <main className="loan-history-page" lang="ko">
+      <header className="loan-history-header">
+        <Link className="isol-back-link" to="/loan/main"><LuArrowLeft aria-hidden="true" />대출 관리로</Link>
+        <h1>빌려준 기록</h1>
+      </header>
       <HistoryFilter />
-    </Container>
+    </main>
   );
-};
-
-export default LoanHistory;
-
-const Container = styled.div``;
+}

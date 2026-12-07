@@ -1,13 +1,11 @@
 import { styled } from "styled-components";
 import { getCredibility } from "../../utils/getCredibility";
+import { normalizeSeoulDate } from "../../pages/Activity/calendarDate";
 
 export default function ChildProfile({ childInfo }) {
-  const birthDate = new Date(childInfo.birthDate);
-  const birthday = childInfo.birthDate && Number.isFinite(birthDate.getTime())
-    ? birthDate.toISOString().slice(0, 10) : "미확인";
   const details = [
     ["이름", childInfo.name],
-    ["생일", birthday],
+    ["생일", normalizeSeoulDate(childInfo.birthDate) || "미확인"],
     ["전화번호", childInfo.phoneNum],
     ["신뢰도", getCredibility(childInfo.score)],
   ];
