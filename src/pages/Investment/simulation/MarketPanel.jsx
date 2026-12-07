@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readInstrument, readInstruments, readMarketData, simulationError } from "../../../services/simulation";
-import { formatPrice, formatTime } from "./investment-model";
+import { formatPrice, formatTime, sourceLabel } from "./investment-model";
 import FinancialChart from "./FinancialChart";
 import { useResource } from "../../../utils/useResource";
 import StockMark from "./StockMark";
@@ -52,7 +52,7 @@ function OrderBook({ book, currency, timezone }) {
           </table>
         ))}
       </div>
-      <p className="paper-source">{[book.source, book.delayed ? "지연 시세" : "조회 시세", time].filter(Boolean).join(" · ")}</p>
+      <p className="paper-source">{[sourceLabel(book.source), book.delayed ? "지연 시세" : "조회 시세", time].filter(Boolean).join(" · ")}</p>
     </div>
   );
 }
@@ -91,7 +91,7 @@ function MarketDetail({ instrument, section }) {
         {(item) => (
           <div className="paper-quote">
             <strong>{formatPrice(item.price, currency)}</strong>
-            <p className="paper-source">{[item.source, item.delayed ? "지연 시세" : "조회 시세", formatTime(item.receivedAt, timezone)].filter(Boolean).join(" · ")}</p>
+            <p className="paper-source">{[sourceLabel(item.source), item.delayed ? "지연 시세" : "조회 시세", formatTime(item.receivedAt, timezone)].filter(Boolean).join(" · ")}</p>
           </div>
         )}
       </MarketResult>
@@ -106,7 +106,7 @@ function MarketDetail({ instrument, section }) {
             {(item) => (
               <>
                 <FinancialChart key={id + ":" + interval} instrument={instrument} interval={interval} candles={item.items || []} />
-                <p className="paper-source">{[item.source, item.delayed ? "지연 시세" : null].filter(Boolean).join(" · ")}</p>
+                <p className="paper-source">{[sourceLabel(item.source), item.delayed ? "지연 시세" : null].filter(Boolean).join(" · ")}</p>
               </>
             )}
           </MarketResult>
