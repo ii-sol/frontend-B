@@ -8,11 +8,13 @@ export function useActiveChild(children) {
   const selected = useSelector((state) => state.user.selectedChildSn);
   const [params, setParams] = useSearchParams();
   const requested = params.get("childId");
-  const child = children.find(({ id }) => id === (requested ?? String(selected)));
+  const matching = children.find(({ id }) => id === (requested ?? String(selected)));
+  const child = matching ?? (requested === null && children.length === 1 ? children[0] : undefined);
+  const switching = Boolean(child && child.id !== String(selected));
 
   useEffect(() => {
-    if (requested && child && child.id !== String(selected)) dispatch(setActiveChild(child));
-  }, [child, dispatch, requested, selected]);
+    if (switching) dispatch(setActiveChild(child));
+  }, [child, dispatch, switching]);
 
   function select(member) {
     dispatch(setActiveChild(member));
@@ -24,5 +26,5 @@ export function useActiveChild(children) {
     }
   }
 
-  return { child, select };
+  return { child, select, switching };
 }

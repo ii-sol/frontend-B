@@ -114,7 +114,7 @@ export default function Home() {
   const selected = useSelector((state) => state.user.selectedChildSn);
   const family = useLinkedChildren(signedIn ? viewer : null);
   const children = family.data || [];
-  const child = children.find((member) => member.id === String(selected));
+  const child = children.find((member) => member.id === String(selected)) ?? (children.length === 1 ? children[0] : undefined);
   const childId = child?.id;
   const loadChild = useCallback((signal) => fetchChildManagementInfo(childId, signal), [childId]);
   const details = useResource(child ? String(viewer) + ":" + childId : null, loadChild);
