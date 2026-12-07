@@ -32,8 +32,8 @@ baseInstance.interceptors.response.use(
     if (error.config?.signal?.aborted || error.config?.url === "/auth/login") return Promise.reject(error);
     const statusCode = error.response?.status;
     if (statusCode == 401) {
+      const refreshToken = getCookie("refreshToken");
       try {
-        const refreshToken = getCookie("refreshToken");
         if (!refreshToken) {
           removeCookie("accessToken");
           store.dispatch(logout());
@@ -44,6 +44,7 @@ baseInstance.interceptors.response.use(
             "Refresh-Token": `${refreshToken}`,
           },
         });
+        if (getCookie("refreshToken") !== refreshToken) return Promise.reject(error);
         const newAccessToken = refreshResponse.headers.authorization;
         setCookie("accessToken", newAccessToken, {
           path: "/",
@@ -61,9 +62,11 @@ baseInstance.interceptors.response.use(
 
         return axios(error.config);
       } catch (err) {
-        removeCookie("accessToken");
-        removeCookie("refreshToken");
-        store.dispatch(logout());
+        if (getCookie("refreshToken") === refreshToken) {
+          removeCookie("accessToken");
+          removeCookie("refreshToken");
+          store.dispatch(logout());
+        }
         return Promise.reject(err);
       }
     }

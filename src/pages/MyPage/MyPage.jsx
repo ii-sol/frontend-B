@@ -9,6 +9,7 @@ import { useLinkedChildren } from "../../utils/useLinkedChildren";
 import { useResource } from "../../utils/useResource";
 
 import Header from "~/components/common/Header";
+import LogoutButton from "~/components/Auth/LogoutButton";
 import Profile from "~/components/MyPage/Profile";
 
 import CustomerServiceImage from "~/assets/img/MyPage/service.svg";
@@ -28,7 +29,7 @@ const MyPage = () => {
 
   return (
     <S.Container>
-      <Header onLeftClick={handleLeftClick} title={"마이페이지"} right={""} />
+      <Header onLeftClick={handleLeftClick} title="마이페이지" right={<LogoutButton />} />
       <S.StepWrapper>
         {user.data && <Profile key={String(sn)} userInfo={user.data} />}
         {user.status === "loading" && <LoadingPlaceholder role="status">내 프로필을 확인 중이에요.</LoadingPlaceholder>}
