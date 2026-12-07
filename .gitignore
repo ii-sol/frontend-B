@@ -50,7 +50,10 @@ dist
 
 # Gatsby files
 .cache/
-public/
+/public/*
+!/public/stock-logos/
+/public/stock-logos/*
+!/public/stock-logos/*.png
 
 # Comment this out if you have a build or output dir in root (used by e.g. Nuxt)
 /dist

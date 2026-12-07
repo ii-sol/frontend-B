@@ -3,22 +3,9 @@ import { readInstrument, readInstruments, readMarketData, simulationError } from
 import { formatPrice, formatTime } from "./investment-model";
 import FinancialChart from "./FinancialChart";
 import { useResource } from "../../../utils/useResource";
+import StockMark from "./StockMark";
 
 const pageSize = 24;
-const approvedStockLogos = new Set((import.meta.env.VITE_PAPER_LOGO_KEYS || "")
-  .split(",").map((key) => key.trim()).filter((key) => /^[A-Z]{2}:[A-Z]{2,3}:[A-Z0-9.-]{1,15}$/.test(key)));
-
-function StockMark({ assetType, logoKey }) {
-  const [failedKey, setFailedKey] = useState(null);
-  const showLogo = approvedStockLogos.has(logoKey) && failedKey !== logoKey;
-  return (
-    <span className={"paper-stock-mark " + (assetType === "ETF" ? "paper-stock-mark-etf" : "")} aria-hidden="true">
-      {showLogo
-        ? <img src={`${import.meta.env.BASE_URL}stock-logos/${logoKey.replaceAll(":", "_")}.png`} alt="" onError={() => setFailedKey(logoKey)} />
-        : <><span /><span /><span /></>}
-    </span>
-  );
-}
 
 function Choices({ label, values, value, onChange }) {
   return (
@@ -92,7 +79,7 @@ function MarketDetail({ instrument, section }) {
     <section ref={section} className="paper-card paper-market-detail" aria-labelledby="paper-instrument-title" tabIndex={-1}>
       <div className="paper-between paper-instrument-header">
         <div className="paper-instrument-name">
-          <StockMark assetType={instrument.assetType} logoKey={instrument.logoKey} />
+          <StockMark instrument={instrument} />
           <div>
             <h2 id="paper-instrument-title">{instrument.name}</h2>
             <p className="paper-muted">{instrument.symbol} · {market === "US" ? "미국" : "국내"} · {currency}{instrument.assetType === "ETF" ? " · ETF" : ""}</p>
@@ -197,7 +184,7 @@ export default function MarketPanel({ instrumentId, onSelect }) {
                     requestedInstrument.current = item.id;
                     onSelect(item.id);
                   }}>
-                    <StockMark assetType={item.assetType} logoKey={item.logoKey} />
+                    <StockMark instrument={item} />
                     <span><strong>{item.name}</strong><span className="paper-muted">{item.symbol} · {item.market === "US" ? "미국" : "국내"}</span></span>
                     {item.assetType === "ETF" && <span className="paper-badge">ETF</span>}
                   </button>
