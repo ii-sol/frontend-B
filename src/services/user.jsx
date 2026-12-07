@@ -2,9 +2,9 @@ import { baseInstance } from "./api";
 import { setCookie } from "./cookie";
 
 export const join = async (userData, signal) => {
-  const { data } = await baseInstance.post("/auth/join", userData, { signal });
+  const { data, status } = await baseInstance.post("/auth/join", userData, { signal });
   if (data?.success !== true) throw new Error("Incomplete registration response");
-  return data.response;
+  return { accountPending: status === 202 };
 };
 
 export const login = async (phoneNum, accountInfo, signal) => {

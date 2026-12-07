@@ -20,6 +20,7 @@ export default function Signup() {
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState(initial);
   const [confirmation, setConfirmation] = useState("");
+  const [accountPending, setAccountPending] = useState(false);
   const [pending, setPending] = useState(false);
   const [issue, setIssue] = useState("");
   const request = useRef(null);
@@ -69,7 +70,10 @@ export default function Signup() {
           if (!controller.signal.aborted) setIssue("이미 가입한 전화번호예요.");
           return;
         }
-      } else await join({ ...draft, name: draft.name.trim() }, controller.signal);
+      } else {
+        const result = await join({ ...draft, name: draft.name.trim() }, controller.signal);
+        if (!controller.signal.aborted) setAccountPending(result.accountPending);
+      }
       if (!controller.signal.aborted) setStep(step + 1);
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -96,7 +100,10 @@ export default function Signup() {
         </header>
         {complete ? (
           <div className="isol-auth-form">
-            <h2 className="isol-signup-step" ref={heading} tabIndex={-1}>가입을 완료했어요</h2>
+            <h2 className="isol-signup-step" ref={heading} tabIndex={-1}>
+              {accountPending ? "회원 정보를 저장했어요" : "가입을 완료했어요"}
+            </h2>
+            {accountPending && <p>계좌를 준비 중이에요. 로그인하면 개설 상태를 다시 확인해요.</p>}
             <Link className="isol-auth-submit isol-auth-link-button" to="/login">로그인하기</Link>
           </div>
         ) : (
