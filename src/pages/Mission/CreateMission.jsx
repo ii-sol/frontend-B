@@ -84,7 +84,7 @@ const CreateMission = () => {
       if (!result?.id) throw new Error("Missing mission receipt");
       dispatch(setChildSn(csn));
       dispatch(setParentSn(psn));
-      navigate("/mission/create/complete");
+      navigate("/mission/create/complete", { replace: true, state: { missionId: result.id } });
     } catch (requestError) {
       const message = requestError.response?.data?.error?.message;
       setError(typeof message === "string" && message ? message : "미션 요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
