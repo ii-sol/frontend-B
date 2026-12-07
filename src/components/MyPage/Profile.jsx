@@ -128,6 +128,7 @@ const Info = styled.div`
 `;
 
 const Input = styled.input`
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 44px;

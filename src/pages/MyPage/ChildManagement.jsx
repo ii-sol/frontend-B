@@ -190,6 +190,7 @@ const DetailValue = styled.span`
 `;
 
 const DetailInput = styled.input`
+  box-sizing: border-box;
   width: min(100%, 170px);
   min-height: 44px;
   padding: 6px 8px;
