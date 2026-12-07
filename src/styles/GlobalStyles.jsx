@@ -20,13 +20,17 @@ export const BottomBtn = styled.button`
   position: fixed;
   left: 50%;
   transform: translate(-50%, 0);
-  bottom: 15px;
-  width: 85%;
-  height: 40px;
-  background-color: #cde1ff;
-  color: #154b9b;
-  font-size: 20px;
-  border-radius: 15px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 28px), 500px);
+  min-height: 48px;
+  padding: 9px 14px;
+  background-color: #1b5fc4;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  border-radius: 11px;
+  &:hover:not(:disabled) { background-color: #154fa8; }
+  &:disabled { background: #e3ebf6; color: #536782; }
 `;
 
 export const BottomBtn2 = styled.button`

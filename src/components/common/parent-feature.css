@@ -1,13 +1,12 @@
 .parent-feature-page.paper-workspace { margin-inline: auto; }
-.parent-feature-header { display: grid; gap: 5px; }
+.parent-feature-header { display: grid; gap: 12px; }
 .parent-feature-header h1 { font-size: clamp(25px, 5vw, 34px); font-weight: 750; letter-spacing: -.04em; line-height: 1.25; overflow-wrap: anywhere; }
-.parent-feature-home { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; justify-self: start; }
 .parent-feature-heading, .parent-feature-actions, .parent-feature-row-head { flex-wrap: wrap; }
 .parent-feature-actions { display: flex; gap: 7px; align-items: center; }
 .parent-feature-actions :is(a, button, summary), .parent-feature-row-link { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .parent-feature-actions a { text-decoration: none; }
 .parent-feature-row-link { color: var(--paper-blue); text-decoration: underline; text-underline-offset: 3px; justify-content: start; }
-.parent-feature-row-link svg, .parent-feature-home svg { flex: none; }
+.parent-feature-row-link svg { flex: none; }
 .parent-feature-boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .parent-feature-value { font-variant-numeric: tabular-nums; }
 .parent-feature-facts { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 10px; }

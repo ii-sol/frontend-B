@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { LuArrowLeft } from "react-icons/lu";
 import { useSelector } from "react-redux";
 import { baseInstance } from "../../services/api";
 import { useResource } from "../../utils/useResource";
@@ -177,8 +178,9 @@ export default function MoneyCalendar() {
 
   return (
     <main className="paper-workspace" lang="ko">
-      <header className="paper-header">
-        <h1>{child.name}의 돈 캘린더</h1><Link className="paper-inline-link" to="/">홈으로 돌아가기</Link>
+      <header className="paper-header parent-calendar-heading">
+        <Link className="isol-back-link" to="/"><LuArrowLeft aria-hidden="true" />홈으로</Link>
+        <h1>{child.name}의 돈 캘린더</h1>
       </header>
       <div className="paper-choices parent-calendar-filters" role="group" aria-label="기록 유형">
         {filters.map(([id, title]) => <button type="button" key={id} aria-pressed={id === filter}
