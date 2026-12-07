@@ -57,9 +57,9 @@ const Profile = ({ userInfo }) => {
 
   return (
     <Container>
-      <EditButton onClick={handleEditClick}>
-        <FiEdit2 tw="w-[24px] h-[24px]" />
-      </EditButton>
+      {!isEditing && <EditButton type="button" aria-label="내 정보 수정" onClick={handleEditClick}>
+        <FiEdit2 tw="w-5 h-5" aria-hidden="true" />
+      </EditButton>}
       <ProfileWrapper>
         <ProfileImage src={profileImageSrc} alt="profile" />
         <InfoWrapper>
@@ -69,7 +69,7 @@ const Profile = ({ userInfo }) => {
             전화번호: {isEditing ? <Input tw="w-[93%]" type="text" name="phoneNum" value={profileData.phoneNum} onChange={handleChange} /> : <span>{profileData.phoneNum}</span>}
           </Info>
         </InfoWrapper>
-        {isEditing && <SaveButton onClick={handleSave}>저장</SaveButton>}
+        {isEditing && <SaveButton type="button" onClick={handleSave}>저장</SaveButton>}
       </ProfileWrapper>
     </Container>
   );
@@ -142,13 +142,19 @@ const Input = styled.input`
 `;
 
 const EditButton = styled.button`
-  ${tw`
-    absolute
-    top-3
-    right-3
-    border-none
-    cursor-pointer
-  `}
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #dce6f3;
+  border-radius: 9px;
+  color: #174985;
+  background: #fff;
+
+  &:hover { background: #eef4ff; }
 `;
 
 const SaveButton = styled.button`
@@ -163,6 +169,8 @@ const SaveButton = styled.button`
     rounded-md
     border-none
     cursor-pointer
-    hover:bg-blue-600
   `}
+  min-width: 44px;
+  min-height: 44px;
+  &:hover { background: #eef4ff; }
 `;

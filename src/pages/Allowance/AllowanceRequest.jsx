@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { decideAllowanceRequest, readAllowanceRequest } from "../../services/allowance-requests";
 import { useResource } from "../../utils/useResource";
 import "../Investment/simulation/simulation.css";
+import "./AllowanceRequest.css";
 
 const statuses = {
   1: "승인 대기",
@@ -72,13 +73,13 @@ export function AllowanceRequestRow({ request, child, refresh, showLink }) {
       {created && <p className="paper-muted">요청 <time dateTime={display.createdAt}>{created}</time></p>}
       {due && <p className="paper-muted">응답 기한 <time dateTime={display.dueAt}>{due}</time></p>}
       {retry && <p className="paper-muted">같은 요청에서 지급 결과를 확인할 수 있어요.</p>}
-      {canApprove && decision === null && <div className="paper-order-actions">
+      {canApprove && decision === null && <div className="paper-order-actions allowance-request-actions">
         {status === 1 && <button type="button" className="paper-small-button" onClick={() => setDecision(false)}>거절</button>}
         <button type="button" className="paper-primary" onClick={() => setDecision(true)}>{retry ? "지급 다시 확인" : "승인"}</button>
       </div>}
       {canApprove && decision !== null && <div className="paper-confirm" role="group" aria-label="용돈 요청 처리 확인">
         <p>{child.name} · {currency.format(display.amountWon)}원 · {decision ? "지급" : "거절"}</p>
-        <div className="paper-order-actions">
+        <div className="paper-order-actions allowance-request-actions">
           <button type="button" className="paper-small-button" disabled={pending} onClick={() => {
             setDecision(null);
             setError("");

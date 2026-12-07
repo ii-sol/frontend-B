@@ -40,27 +40,30 @@ const FilterOptions = ({ onClose }) => {
   return (
     <Container>
       <YearSelector>
-        <button
+        <YearButton
+          type="button"
+          aria-label="이전 해"
           onClick={() => handleYearChange(-1)}
-          tw="text-xl mx-2 text-right"
         >
           {"<"}
-        </button>
+        </YearButton>
         <p tw="text-xl">{yearState}년</p>
-        <button
+        <YearButton
+          type="button"
+          aria-label="다음 해"
           onClick={() => handleYearChange(1)}
           disabled={yearState === currentYear}
-          tw="text-xl mx-2 text-left"
         >
           {">"}
-        </button>
+        </YearButton>
       </YearSelector>
       <MonthGrid>
         {months.map((m, i) => (
           <MonthButton
             key={i}
+            type="button"
             onClick={() => handleMonthClick(i)}
-            selected={yearState === year && month - 1 === i}
+            aria-pressed={yearState === year && month - 1 === i}
             disabled={yearState === currentYear && i > currentMonth}
           >
             {m}
@@ -75,24 +78,35 @@ export default FilterOptions;
 
 const Container = styled.div`
   ${tw`flex flex-col items-center p-4`}
+  width: min(100%, 460px);
+  margin-inline: auto;
 `;
 
 const YearSelector = styled.div`
-  ${tw`flex justify-between w-full mb-4`}
+  ${tw`flex items-center justify-between w-full mb-4`}
+`;
+
+const YearButton = styled.button`
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 20px;
+
+  &:hover:not(:disabled) { background: #eef4ff; }
+  &:disabled { opacity: .55; }
 `;
 
 const MonthGrid = styled.div`
-  ${tw`grid grid-cols-4 gap-4`}
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
 `;
 
 const MonthButton = styled.button`
-  ${tw`text-lg py-2 px-4 rounded-2xl text-sm`}
-  ${(props) =>
-    props.selected && tw`bg-[rgba(21, 75, 155, 0.17)] text-[#154B9B]`}
-  &:hover {
-    ${(props) =>
-      !props.disabled && `background-color: rgba(21, 75, 155, 0.17);`}
-  }
+  ${tw`rounded-2xl text-sm`}
+  min-height: 44px;
+  &[aria-pressed="true"], &:hover:not(:disabled) { background: #e9f1ff; color: #154b9b; }
   &:disabled {
     ${tw`cursor-not-allowed opacity-50 text-[#949494]`}
   }

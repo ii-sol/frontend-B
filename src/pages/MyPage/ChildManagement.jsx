@@ -115,13 +115,13 @@ function ChildSettings({ child }) {
         <Management>
           <S.Phrase>아이 관리</S.Phrase>
           {isEditing ? (
-            <SaveButton type="button" aria-label="관리 조건 저장" disabled={saving} onClick={handleSaveClick}>
+            <ManagementButton type="button" aria-label="관리 조건 저장" disabled={saving} onClick={handleSaveClick}>
               <FiSave tw="w-[18px] h-[18px]" />
-            </SaveButton>
+            </ManagementButton>
           ) : (
-            <EditButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={() => setEdit(current)}>
+            <ManagementButton type="button" aria-label="관리 조건 수정" disabled={saving || resource.status === "loading"} onClick={() => setEdit(current)}>
               <FiEdit2 tw="w-[18px] h-[18px]" />
-            </EditButton>
+            </ManagementButton>
           )}
         </Management>
         <ManagementDetails>
@@ -171,10 +171,11 @@ const ManagementDetails = styled.div`
 `;
 
 const DetailItem = styled.div`
-  ${tw`
-  flex
-  justify-between
-  `}
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 `;
 
 const DetailLabel = styled.span`
@@ -198,32 +199,29 @@ const DetailInput = styled.input`
   font-size: 18px;
 `;
 
-const EditButton = styled.button`
-  ${tw`
-    border-none
-    cursor-pointer
-  `}
-`;
+const ManagementButton = styled.button`
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #dce6f3;
+  border-radius: 9px;
+  background: #fff;
+  color: #174985;
 
-const SaveButton = styled.button`
-  ${tw`
-    border-none
-    cursor-pointer
-  `}
+  &:hover:not(:disabled) { background: #eef4ff; }
 `;
 
 const DeleteButton = styled.button`
-  ${tw`
-  p-2
-  w-auto
-  rounded-lg
-  border-none
-  cursor-pointer
-  `}
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  color: #ff5959;
-  font-size: 18px;
+  align-self: flex-end;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #f2cdcd;
+  border-radius: 9px;
+  color: #9b1d15;
+  background: #fff;
+  font-size: 15px;
   font-weight: 700;
+
+  &:hover:not(:disabled) { background: #fff1f1; }
 `;
