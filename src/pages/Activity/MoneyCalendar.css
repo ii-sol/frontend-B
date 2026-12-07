@@ -20,3 +20,4 @@
 .parent-calendar-planned { margin-top: 12px; border: 1px dashed #9ab3d4; border-radius: 8px; padding: 8px; }
 .parent-calendar-layout h3 { margin-top: 8px; font-size: 14px; font-weight: 700; }
 .parent-calendar-heading.paper-header { display: grid; gap: 12px; }
+.parent-calendar-record-link { margin-block-start: 6px; }

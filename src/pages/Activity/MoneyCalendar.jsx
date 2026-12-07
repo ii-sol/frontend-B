@@ -1,11 +1,12 @@
 import { useCallback, useRef } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { LuArrowLeft } from "react-icons/lu";
+import { LuArrowLeft, LuChevronRight } from "react-icons/lu";
 import { useSelector } from "react-redux";
 import { baseInstance } from "../../services/api";
 import { useResource } from "../../utils/useResource";
 import { formatMoney } from "../Investment/simulation/investment-model";
 import { dayLabel, isCalendarDate, isCalendarMonth, monthCells, monthLabel, nextMonth, todayInSeoul } from "./calendarDate";
+import "../../components/common/parent-feature.css";
 import "./MoneyCalendar.css";
 
 const endpoint = "/v2/activity/calendar";
@@ -69,6 +70,8 @@ function MonthlyTotals({ monthly, filter }) {
 }
 
 function CalendarRows({ items, heading = "확정 기록", planned = false }) {
+  const child = useOutletContext();
+  const scope = "?" + new URLSearchParams({ childId: child.id });
   if (!items.length) return null;
   return (
     <section className={planned ? "parent-calendar-planned" : undefined} aria-label={heading}>
@@ -81,10 +84,16 @@ function CalendarRows({ items, heading = "확정 기록", planned = false }) {
               <p className="paper-muted">{item.kind === "ALLOWANCE_SCHEDULED" ? allowanceStatus[item.state]
                 : planned ? (item.state === "OVERDUE" ? "미상환 · 남은 납부액" : "납부 예정 · 남은 납부액") : kinds[item.kind].title}</p>
               {Number.isSafeInteger(item.relatedAllowancePlanId) && item.relatedAllowancePlanId > 0 && (
-                <Link className="paper-inline-link" to={`/allowance/plans/${item.relatedAllowancePlanId}/occurrences`}>지급 회차</Link>
+                <Link className="parent-feature-row-link parent-calendar-record-link"
+                  to={`/allowance/plans/${item.relatedAllowancePlanId}/occurrences${scope}`}>
+                  지급 회차 <LuChevronRight aria-hidden="true" />
+                </Link>
               )}
               {Number.isSafeInteger(item.relatedLoanId) && item.relatedLoanId > 0 && (
-                <Link className="paper-inline-link" to={"/loan/detailOnGoing/" + item.relatedLoanId}>대출 상세</Link>
+                <Link className="parent-feature-row-link parent-calendar-record-link"
+                  to={`/loan/detailOnGoing/${item.relatedLoanId}${scope}`}>
+                  대출 상세 <LuChevronRight aria-hidden="true" />
+                </Link>
               )}
             </div>
             <strong className="paper-right">{formatMoney(item.amount, item.currency)}
