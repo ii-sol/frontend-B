@@ -1,9 +1,10 @@
 import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { LuCalendarClock, LuListChecks, LuRefreshCw, LuWallet } from "react-icons/lu";
+import PaymentScheduleRow, { PaymentCalendarLink, PaymentStatus } from "../../components/common/PaymentSchedule";
 import { fundLoan, readLoanSettlement } from "../../services/loans";
 import { useResource } from "../../utils/useResource";
-import { dayLabel, isCalendarDate, seoulCalendarDate } from "../Activity/calendarDate";
+import { isCalendarDate, seoulCalendarDate } from "../Activity/calendarDate";
 
 const loanStatus = {
   APPROVED: "지급 대기",
@@ -23,21 +24,20 @@ const repaymentStatus = {
   PENDING: "상환 확인 중",
   DECLINED: "잔액 부족으로 납부 실패",
 };
+const fundingTones = { APPROVED: "scheduled", FUNDING: "pending", ACTIVE: "paid", REPAID: "paid" };
+const installmentTones = { UPCOMING: "scheduled", DUE: "pending", OVERDUE: "failed", PAID: "paid" };
+const repaymentTones = { CONFIRMED: "paid", PENDING: "pending", DECLINED: "failed" };
 const currency = new Intl.NumberFormat("ko-KR");
 const timestamp = new Intl.DateTimeFormat("ko-KR", {
-  dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul",
+  dateStyle: "long", timeStyle: "short", timeZone: "Asia/Seoul",
 });
 
 function won(amount) {
   return Number.isSafeInteger(amount) ? currency.format(amount) + "원" : "—";
 }
 
-function days(value) {
-  return isCalendarDate(value) ? dayLabel(value) : "날짜 미확인";
-}
-
-function calendarPath(date) {
-  const params = new URLSearchParams({ kind: "loan" });
+function calendarPath(date, childId) {
+  const params = new URLSearchParams({ kind: "loan", childId });
   if (isCalendarDate(date)) params.set("date", date);
   return "/activity/calendar?" + params;
 }
@@ -47,26 +47,19 @@ function time(value) {
   return date && Number.isFinite(date.getTime()) ? timestamp.format(date) : null;
 }
 
-function Installments({ installments }) {
+function Installments({ installments, childId }) {
   if (!installments.length) return null;
   return (
-    <section className="paper-card" aria-labelledby="loan-installments">
-      <h2 id="loan-installments">상환 일정</h2>
-      <ul className="paper-rows">
+    <section className="paper-card payment-card loan-installments" aria-labelledby="loan-installments">
+      <div className="payment-heading"><LuCalendarClock aria-hidden="true" /><h2 id="loan-installments">상환 일정</h2></div>
+      <ul className="payment-list" aria-label="상환 회차">
         {installments.map((item) => (
-          <li key={item.id}>
-            <div className="paper-between">
-              {isCalendarDate(item.dueDate)
-                ? <Link className="paper-inline-link" to={calendarPath(item.dueDate)}>{days(item.dueDate)}</Link>
-                : <strong>{days(item.dueDate)}</strong>}
-              <span className="paper-badge">{installmentStatus[item.status] || "상태 미확인"}</span>
-            </div>
-            <div className="paper-between">
-              <p className="paper-muted">원금 {won(item.principalWon)} · 이자 {won(item.interestWon)}</p>
-              <strong>{won(item.amountWon)}</strong>
-            </div>
-            {item.status !== "PAID" && Number.isSafeInteger(item.remainingWon) && <p className="paper-muted">남은 납부액 {won(item.remainingWon)}</p>}
-          </li>
+          <PaymentScheduleRow key={item.id} date={item.dueDate} amount={won(item.amountWon)}
+            status={installmentStatus[item.status] || "상태 미확인"} tone={installmentTones[item.status]}
+            calendarTo={isCalendarDate(item.dueDate) ? calendarPath(item.dueDate, childId) : null}>
+            <p>원금 {won(item.principalWon)} · 이자 {won(item.interestWon)}</p>
+            {item.status !== "PAID" && Number.isSafeInteger(item.remainingWon) && <p>남은 납부액 {won(item.remainingWon)}</p>}
+          </PaymentScheduleRow>
         ))}
       </ul>
     </section>
@@ -75,23 +68,28 @@ function Installments({ installments }) {
 
 function Repayments({ repayments }) {
   return (
-    <section className="paper-card" aria-labelledby="loan-repayments">
-      <h2 id="loan-repayments">상환 내역</h2>
+    <section className="paper-card payment-card loan-repayments" aria-labelledby="loan-repayments">
+      <div className="payment-heading"><LuListChecks aria-hidden="true" /><h2 id="loan-repayments">상환 내역</h2></div>
       {!repayments.length && <p className="paper-muted">상환 내역이 없어요.</p>}
-      <ul className="paper-rows">
-        {repayments.map((item) => (
-          <li key={item.id}>
-            <div className="paper-between">
-              <span className="paper-badge">{repaymentStatus[item.status] || "상태 미확인"}</span>
-              <strong>{won(item.amountWon)}</strong>
-            </div>
-            <p className="paper-muted">{item.status === "DECLINED"
-              ? "납부 요청 금액"
-              : <>원금 {won(item.principalWon)} · 이자 {won(item.interestWon)}</>}</p>
-            {time(item.occurredAt) && <p className="paper-muted"><time dateTime={item.occurredAt}>{time(item.occurredAt)}</time></p>}
-          </li>
-        ))}
-      </ul>
+      {repayments.length > 0 && <ul className="payment-list">
+        {repayments.map((item) => {
+          const occurredAt = time(item.occurredAt);
+          return (
+            <li key={item.id} className="payment-row">
+              <div className="payment-row-heading">
+                {occurredAt && <strong className="payment-row-date"><time dateTime={item.occurredAt}>{occurredAt}</time></strong>}
+                <PaymentStatus tone={repaymentTones[item.status]}>{repaymentStatus[item.status] || "상태 미확인"}</PaymentStatus>
+              </div>
+              <div className="payment-row-body">
+                <p className="payment-row-details">{item.status === "DECLINED"
+                  ? "납부 요청 금액"
+                  : <>원금 {won(item.principalWon)} · 이자 {won(item.interestWon)}</>}</p>
+                <strong className="payment-row-amount">{won(item.amountWon)}</strong>
+              </div>
+            </li>
+          );
+        })}
+      </ul>}
     </section>
   );
 }
@@ -142,12 +140,12 @@ export default function LoanSettlement({ loanId, viewer, child, assigned, approv
   if (!settlement) return <AccountSectionSkeleton label="지급·상환 현황을 확인 중이에요." />;
 
   return (
-    <>
+    <div className={hasLedger && settlement.installments.length ? "loan-ledger-grid has-schedule" : "loan-ledger-grid"}>
       {((settlement.enabled && recognized) || hasLedger) && (
-        <section className="paper-card" aria-labelledby="loan-funding">
+        <section className="paper-card payment-card loan-payment-overview" aria-labelledby="loan-funding">
           <div className="paper-between">
-            <h2 id="loan-funding">지급·상환 현황</h2>
-            <span className="paper-badge" role="status">{loanStatus[settlement.status] || "상태 미확인"}</span>
+            <div className="payment-heading"><LuWallet aria-hidden="true" /><h2 id="loan-funding">지급·상환 현황</h2></div>
+            <PaymentStatus tone={fundingTones[settlement.status]} role="status">{loanStatus[settlement.status] || "상태 미확인"}</PaymentStatus>
           </div>
           <dl className="paper-transfer-details">
             <div><dt>대출 원금</dt><dd>{won(settlement.principalWon)}</dd></div>
@@ -177,17 +175,20 @@ export default function LoanSettlement({ loanId, viewer, child, assigned, approv
             </div>
           )}
           {error && <p className="paper-error" role="alert">{error}</p>}
-          {hasLedger && <div className="paper-between">
-            <Link className="paper-small-button" to={calendarPath(fundedAt ? seoulCalendarDate(new Date(settlement.fundedAt)) : null)}>돈 캘린더에서 확인</Link>
-            <button className="paper-small-button" type="button" disabled={resource.status !== "ready"} onClick={resource.refresh}>새로고침</button>
+          {hasLedger && <div className="loan-payment-actions">
+            <PaymentCalendarLink label="돈 캘린더에서 확인"
+              to={calendarPath(fundedAt ? seoulCalendarDate(new Date(settlement.fundedAt)) : null, child.id)} />
+            <button className="paper-small-button" type="button" disabled={resource.status !== "ready"} onClick={resource.refresh}>
+              <LuRefreshCw aria-hidden="true" />새로고침
+            </button>
           </div>}
         </section>
       )}
       {!settlement.enabled && approved && !hasLedger &&
         <p className="paper-card paper-muted">신청을 승인했어요. 자금 지급과 상환 관리는 아직 제공되지 않아요.</p>}
-      <Installments installments={settlement.installments} />
+      <Installments installments={settlement.installments} childId={child.id} />
       {hasLedger && <Repayments repayments={settlement.repayments} />}
       {!hasLedger && children}
-    </>
+    </div>
   );
 }

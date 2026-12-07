@@ -1,7 +1,9 @@
 import AccountSectionSkeleton from "../../components/common/AccountSectionSkeleton";
 import { useCallback, useRef, useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import happySol from "../../assets/img/common/happySol.svg";
 import { decideLoanRequest, readLoanRequest } from "../../services/loans";
 import { useResource } from "../../utils/useResource";
 import LoanSettlement from "./LoanSettlement";
@@ -64,9 +66,8 @@ export default function LoanDetail({ readOnly = false }) {
 
   const example = request ? repaymentExample(request) : [];
   return (
-    <main className="paper-workspace" lang="ko">
-      <Link className="isol-back-link" to="/loan/main">대출 관리로 돌아가기</Link>
-      <header className="paper-header"><h1>대출 신청</h1></header>
+    <main className="paper-workspace payment-workspace" lang="ko">
+      <ParentFeatureHeader title="대출 신청" illustration={happySol} backTo="/loan/main" backLabel="대출 관리로 돌아가기" />
       {!valid && <p>대출 신청 번호를 확인해 주세요.</p>}
       {resource.status === "loading" && !request && <AccountSectionSkeleton label="대출 신청을 확인 중이에요." />}
       {resource.status === "error" && <div className="paper-card paper-inline-state" role="alert">

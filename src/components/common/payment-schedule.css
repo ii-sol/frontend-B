@@ -1,0 +1,227 @@
+.paper-workspace.payment-workspace {
+  max-width: 920px;
+}
+
+.payment-card.paper-card {
+  border-radius: 21px;
+  padding: clamp(14px, 3vw, 24px);
+  border-color: #d8e9f5;
+}
+
+.payment-card .payment-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.payment-heading > svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 11px;
+  color: #326f9b;
+  background: #e8f5ff;
+}
+
+.payment-summary {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: clamp(16px, 3vw, 23px);
+  border: 1px solid #d9eaf9;
+  border-radius: 20px;
+  background: linear-gradient(125deg, #e1f4ff, #f4f0ff);
+  color: #1c4269;
+}
+
+.payment-summary h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.payment-summary strong {
+  font-size: clamp(24px, 5vw, 32px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.payment-summary time {
+  font-size: 14px;
+  color: #426484;
+}
+
+.payment-schedule-layout {
+  display: grid;
+  gap: 12px;
+}
+
+.payment-list {
+  display: grid;
+  margin: 10px 0 0;
+  list-style: none;
+}
+
+.payment-row {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e3edf6;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.payment-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+.payment-row-heading, .payment-row-body {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.payment-row-date { font-weight: 700; line-height: 1.4; }
+
+.payment-row-details {
+  display: grid;
+  gap: 2px;
+  color: #4a6680;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.payment-row-amount {
+  margin-inline-start: auto;
+  color: #1b4776;
+  font-size: 17px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-status {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #eef2f7;
+  color: #445b74;
+  font-size: 12px;
+  font-weight: 690;
+  line-height: 1.4;
+}
+
+.payment-status[data-tone="scheduled"] { background: #e9f4ff; color: #22558d; }
+.payment-status[data-tone="paid"] { background: #e6f5ec; color: #216049; }
+.payment-status[data-tone="pending"] { background: #fff2d9; color: #754b14; }
+.payment-status[data-tone="failed"] { background: #fdebef; color: #8c2d46; }
+
+.payment-calendar-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 6px 11px;
+  border: 1px solid #cfe3f2;
+  border-radius: 11px;
+  color: #27558d;
+  background: #eff7ff;
+  font-size: 13px;
+  font-weight: 680;
+  text-decoration: none;
+}
+
+.payment-calendar-link:hover { background: #e0f0ff; border-color: #adc9ec; }
+.payment-calendar-link svg { flex: none; width: 16px; height: 16px; }
+.payment-calendar-link svg:last-child { width: 13px; height: 13px; }
+
+.payment-record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.payment-record > svg {
+  width: 37px;
+  height: 37px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #eaf5ff;
+  color: #28628e;
+}
+
+.payment-record[data-type="regular"] > svg { background: #eeebfc; color: #665191; }
+.payment-record .payment-row-details { margin-top: 3px; }
+.payment-record .payment-row-body { gap: 2px 10px; }
+.payment-record .parent-feature-row-link { margin-top: 7px; }
+
+.payment-history .payment-list { margin-top: 0; }
+.payment-card .payment-heading + :is(.paper-muted, .paper-inline-state) { margin-top: 10px; }
+
+.loan-ledger-grid { display: grid; gap: 12px; }
+
+.loan-payment-overview .paper-transfer-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.loan-payment-overview .paper-transfer-details > div {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 11px;
+  background: #f2f8ff;
+}
+
+.loan-payment-overview .paper-transfer-details > div:last-child:has(time) { grid-column: 1 / -1; }
+.loan-payment-overview .paper-transfer-details dd { text-align: start; }
+.loan-payment-overview .paper-transfer-details dt { color: #4a6680; }
+
+.loan-payment-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.loan-payment-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 11px;
+}
+
+.loan-payment-actions button svg { width: 15px; height: 15px; }
+
+@media (min-width: 720px) {
+  .payment-schedule-layout:has(.payment-summary) {
+    grid-template-columns: minmax(180px, .72fr) minmax(0, 1.65fr);
+    align-items: start;
+    gap: 14px;
+  }
+
+  .loan-ledger-grid.has-schedule {
+    grid-template-areas: "overview installments" "repayments installments";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: min-content auto;
+    align-items: start;
+  }
+
+  .loan-ledger-grid.has-schedule .loan-payment-overview { grid-area: overview; }
+  .loan-ledger-grid.has-schedule .loan-installments { grid-area: installments; }
+  .loan-ledger-grid.has-schedule .loan-repayments { grid-area: repayments; }
+}

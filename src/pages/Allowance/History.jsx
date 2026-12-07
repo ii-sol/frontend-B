@@ -1,25 +1,16 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import { styled } from "styled-components";
-
-import Header from "~/components/common/Header";
+import { useOutletContext } from "react-router-dom";
 import HistoryFilter from "~/components/common/History/HistoryFilter";
+import ParentFeatureHeader from "../../components/common/ParentFeatureHeader";
+import happySol from "../../assets/img/common/happySol.svg";
+import "../Investment/simulation/simulation.css";
 
-const History = () => {
-  const navigate = useNavigate();
-
-  const handleLeftClick = () => {
-    navigate("/allowance");
-  };
-
+export default function History() {
+  const child = useOutletContext();
   return (
-    <Container>
-      <Header onLeftClick={handleLeftClick} title={"용돈 내역"} right={""} />
+    <main className="paper-workspace payment-workspace payment-history" lang="ko">
+      <ParentFeatureHeader title={child.name + "의 용돈 지급 기록"} illustration={happySol}
+        backTo="/allowance" backLabel="용돈 관리로 돌아가기" />
       <HistoryFilter />
-    </Container>
+    </main>
   );
-};
-
-export default History;
-
-const Container = styled.div``;
+}

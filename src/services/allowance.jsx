@@ -31,18 +31,10 @@ export const createDecision = async (id, accept) => {
   }
 };
 
-export const fetchAllowanceHistory = async (year, month, csn) => {
-  try {
-    const response = await baseInstance.get(`/allowance/history?year=${year}&month=${month}&csn=${csn}`);
-
-    if (response.data.success) {
-      return response.data.response;
-    } else {
-      return response.data.error.message;
-    }
-  } catch (error) {
-    throw error;
-  }
+export const fetchAllowanceHistory = async (year, month, csn, signal) => {
+  const { data } = await baseInstance.get("/allowance/history", { params: { year, month, csn }, signal });
+  if (data?.success !== true || !Array.isArray(data.response)) throw new Error("용돈 지급 기록을 확인할 수 없습니다.");
+  return data.response;
 };
 
 async function regularCommand(method, path, config) {
