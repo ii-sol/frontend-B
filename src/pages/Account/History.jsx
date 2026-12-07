@@ -7,7 +7,7 @@ import DateHeader from "../../components/common/History/DateHeader";
 import { baseInstance } from "../../services/api";
 import emptySol from "../../assets/img/common/happySol.svg";
 
-const movementLabels = { 1: "송금", 2: "이전 거래", 3: "요청 용돈", 4: "정기 용돈", 5: "대출금", 6: "대출 상환" };
+const movementLabels = { 1: "송금", 2: "이전 거래", 3: "요청 용돈", 4: "정기 용돈", 5: "대출금", 6: "대출 상환", 7: "가입 지원금" };
 const won = new Intl.NumberFormat("ko-KR");
 
 function ledgerTime(value) {
