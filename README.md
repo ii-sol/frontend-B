@@ -5,10 +5,57 @@
 <p align="center">아이의 선택을 함께 살펴보고, 우리 가족의 돈 약속을 지켜요.</p>
 <p align="center">
   <a href="https://sinhan-isol.site/parent/"><strong>보호자 데모 열기</strong></a> ·
+  <a href="#화면으로-보는-기능">화면으로 보는 기능</a> ·
   <a href="https://github.com/ii-sol/frontend">자녀 웹</a> ·
   <a href="https://github.com/ii-sol/isol-backend">백엔드</a> ·
   <a href="https://github.com/ii-sol/isol-backend/tree/develop/isol/ops/e2e">검증 가이드</a>
 </p>
+
+## 화면으로 보는 기능
+
+아래 화면은 테스트용 가족 계정으로 직접 실행한 데모입니다. 보호자 홈의 계좌번호는 일부 가렸습니다. 화면을 누르면 크게 볼 수 있어요.
+
+### 홈에서 새 요청 확인
+
+알림이나 홈의 `확인할 요청`에서 자녀가 보낸 요청을 열어요. 여러 자녀와 연결된 보호자는 홈에서 누구의 기록을 볼지 바꿀 수 있어요.
+
+[![보호자 홈의 계좌 잔액 500만 원과 자녀의 새 미션 요청](docs/demo/guardian-home.webp)](docs/demo/guardian-home.webp)
+
+### 가족에게 돈 보내기
+
+`돈 보내기`에서 연결된 자녀를 바로 고를 수 있어요. 금액과 받는 사람을 확인해서 보내고, 결과는 계좌 입출금 내역에서 다시 봐요.
+
+[![연결된 자녀를 받는 사람으로 고르는 돈 보내기 화면](docs/demo/family-transfer.webp)](docs/demo/family-transfer.webp)
+
+### 용돈 요청 처리와 정기 지급
+
+자녀가 입력한 용돈의 이유와 금액을 보고 지급하거나 거절해요. 정기 용돈을 등록하면 약정별 지급 회차와 내역을 볼 수 있어요.
+
+[![자녀의 용돈 요청 카드와 정기 용돈 등록·지급 내역 메뉴](docs/demo/allowance-management.webp)](docs/demo/allowance-management.webp)
+
+### 미션 완료와 보상 지급
+
+미션을 직접 보내거나 자녀의 제안을 받아요. 자녀가 완료를 요청하면 미션을 확인하고, 보상 지급 결과와 입출금 내역을 확인해요.
+
+[![보상 지급 완료 상태와 입출금 내역 버튼이 있는 모바일 미션 상세](docs/demo/mission-reward-mobile.webp)](docs/demo/mission-reward-mobile.webp)
+
+### 대출 조건 검토와 상환 일정
+
+신청 금액·기간·금리를 검토하고 승인 여부를 결정해요. 지급 뒤에는 남은 원금과 회차별 상환 예정액을 보고 해당 날짜의 캘린더를 열 수 있어요.
+
+[![대출 승인 정보와 지급 완료, 남은 원금, 회차별 상환 일정](docs/demo/loan-repayment.webp)](docs/demo/loan-repayment.webp)
+
+### 모의투자 계좌 함께 보기
+
+자녀의 첫 모의 매수 요청을 검토하고, 원화·달러 주문 가능액과 보유 종목을 확인해요. `시장 탐색`에서 국내·미국 종목의 시세도 볼 수 있어요.
+
+[![보호자가 보는 자녀의 원화·달러 모의투자 계좌, 승인 대기, 보유 종목](docs/demo/paper-investing.webp)](docs/demo/paper-investing.webp)
+
+### 날짜별 돈 기록 확인
+
+돈 캘린더에서 날짜와 유형을 고르면 용돈, 대출·상환, 모의투자 내역을 확인할 수 있어요. 공유 저축 목표에서는 자녀가 공유한 목표의 진행률을 봐요.
+
+[![돈 캘린더에서 선택한 날짜의 국내·미국 모의 거래와 환전 기록](docs/demo/money-calendar.webp)](docs/demo/money-calendar.webp)
 
 ## 자녀의 금융 연습에 함께하기
 
